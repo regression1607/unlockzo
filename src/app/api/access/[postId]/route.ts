@@ -23,7 +23,7 @@ export async function GET(
 
   const { posts, orders } = await collections();
   const post = await posts.findOne({ _id: new ObjectId(postId) });
-  if (!post || !(await hasAccess(session.user.id, post))) {
+  if (!post || !(await hasAccess(session.user, post))) {
     return NextResponse.json(
       { error: "Unlock this drop first" },
       { status: 403 },
@@ -32,7 +32,7 @@ export async function GET(
 
   if (post.creatorId !== session.user.id) {
     await orders.updateOne(
-      { buyerId: session.user.id, postId: post._id!, status: "paid" },
+      { buyerId: session.user.id, postId: post._id!, status: "paid" as const },
       { $inc: { opens: 1 } },
     );
   }

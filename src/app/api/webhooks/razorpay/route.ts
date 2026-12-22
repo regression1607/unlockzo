@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { markOrderPaid } from "@/lib/data";
+import { sendAccessEmail } from "@/lib/email";
 import { collections } from "@/lib/mongo";
 import { verifyWebhookSignature } from "@/lib/razorpay";
 
@@ -13,6 +14,8 @@ type PaymentEntity = {
 /**
  * Source of truth for payments. Configure in Razorpay Dashboard → Webhooks with
  * events `payment.captured` and `order.paid`, pointing at /api/webhooks/razorpay.
+ * If the buyer closed the tab before the Checkout callback, this still unlocks the
+ * order and emails them their access link.
  */
 export async function POST(request: Request) {
   const raw = await request.text();
@@ -32,7 +35,11 @@ export async function POST(request: Request) {
       const { orders } = await collections();
       const order = await orders.findOne({ razorpayOrderId: payment.order_id });
       if (order && order.amountPaise === payment.amount) {
-        await markOrderPaid({ razorpayOrderId: payment.order_id }, payment.id);
+        const paid = await markOrderPaid(
+          { razorpayOrderId: payment.order_id },
+          payment.id,
+        );
+        if (paid) after(() => sendAccessEmail(paid));
       }
     }
   }

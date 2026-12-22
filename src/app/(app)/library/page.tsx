@@ -6,7 +6,9 @@ import { Ticket } from "@/components/ticket";
 import { Arrow, btn, cn } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 import { Reveal } from "@/components/ui/motion";
-import { getLibrary, toPublicPost } from "@/lib/data";
+import { Pagination, pageHref } from "@/components/pagination";
+import { PAGE_SIZE } from "@/lib/constants";
+import { getLibraryPage, parsePage, toPublicPost } from "@/lib/data";
 import { formatLabel, priceLabel, serial, shortDate } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 
@@ -21,9 +23,14 @@ export default function LibraryPage(props: PageProps<"/library">) {
 }
 
 async function LibraryPageContent(props: PageProps<"/library">) {
-  const { u } = await props.searchParams;
+  const { u, page } = await props.searchParams;
   const user = await requireUser("/library");
-  const items = await getLibrary(user.id);
+  const library = await getLibraryPage(
+    user,
+    parsePage(page),
+    PAGE_SIZE.library,
+  );
+  const items = library.items;
 
   return (
     <div className="mx-auto max-w-[1240px] px-6 pt-14">
@@ -32,8 +39,8 @@ async function LibraryPageContent(props: PageProps<"/library">) {
         Things you&apos;ve <span className="italic">unlocked.</span>
       </h1>
       <p className="mt-4 max-w-[52ch] text-[16px] text-ink/65">
-        Everything here is yours to open again, any time, from any device you
-        sign in on.
+        Everything you&apos;ve unlocked with this account — including anything
+        you bought as a guest with {user.email}.
       </p>
 
       {items.length === 0 ? (
@@ -106,6 +113,13 @@ async function LibraryPageContent(props: PageProps<"/library">) {
           })}
         </ul>
       )}
+      <Pagination
+        page={library.page}
+        totalPages={library.totalPages}
+        total={library.total}
+        pageSize={library.pageSize}
+        href={pageHref("/library")}
+      />
     </div>
   );
 }

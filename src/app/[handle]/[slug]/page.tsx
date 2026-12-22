@@ -16,7 +16,7 @@ import { categoryLabel, toneOf } from "@/lib/constants";
 import {
   getPostByHandle,
   hasAccess,
-  listPosts,
+  morePosts,
   toPublicPost,
 } from "@/lib/data";
 import { fileSize, formatLabel, priceLabel, serial } from "@/lib/format";
@@ -61,13 +61,10 @@ async function PostPageContent(props: PageProps<"/[handle]/[slug]">) {
   const isOwner = session?.user.id === doc.creatorId;
   if (doc.status !== "live" && !isOwner) notFound();
 
-  const unlocked = session ? await hasAccess(session.user.id, doc) : false;
+  const unlocked = session ? await hasAccess(session.user, doc) : false;
   const post = toPublicPost(doc);
   const path = `/${profile.handle}/${post.slug}`;
-  const more = (await listPosts(doc.creatorId, { liveOnly: true }))
-    .filter((p) => !p._id!.equals(doc._id!))
-    .slice(0, 2)
-    .map(toPublicPost);
+  const more = (await morePosts(doc, 2)).map(toPublicPost);
 
   if (!isOwner) {
     const { posts } = await collections();
@@ -84,7 +81,7 @@ async function PostPageContent(props: PageProps<"/[handle]/[slug]">) {
       ? ["Size", fileSize(post.format.size)]
       : ["Hosted on", post.format.host],
     ["Category", categoryLabel(post.category)],
-    ["Access", "Yours forever, in your library"],
+    ["Access", "Instant · private link, no account"],
   ];
 
   return (
@@ -211,7 +208,7 @@ async function PostPageContent(props: PageProps<"/[handle]/[slug]">) {
                           ? "unlocked"
                           : session
                             ? "buy"
-                            : "anon"
+                            : "guest"
                     }
                     loginHref={`/login?next=${encodeURIComponent(path)}`}
                     editHref={`/dashboard/posts/${post.id}`}

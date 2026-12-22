@@ -151,7 +151,7 @@ export function ProfileForm({
               value={v.headline}
               onChange={(e) => set("headline", e.target.value)}
               maxLength={80}
-              placeholder="Physics for JEE, one chapter at a time"
+              placeholder="DSA & system design for placements"
             />
           </Field>
           <Field label="About" hint={`${v.bio.length}/280`} error={errors.bio}>
@@ -160,7 +160,7 @@ export function ProfileForm({
               value={v.bio}
               onChange={(e) => set("bio", e.target.value)}
               maxLength={280}
-              placeholder="What you teach, who it's for, and why people trust you."
+              placeholder="What you build or teach, who it's for, and why people trust you."
             />
           </Field>
           <Field label="City" error={errors.location}>
@@ -169,7 +169,7 @@ export function ProfileForm({
               value={v.location}
               onChange={(e) => set("location", e.target.value)}
               maxLength={60}
-              placeholder="Pune"
+              placeholder="Bengaluru"
             />
           </Field>
         </section>

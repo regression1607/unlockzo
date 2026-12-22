@@ -12,11 +12,14 @@ import { Ticket } from "@/components/ticket";
 import { Reveal, Words } from "@/components/ui/motion";
 import {
   getProfileByHandle,
-  listPosts,
+  listPostsPage,
+  parsePage,
   toPublicPost,
   toPublicProfile,
 } from "@/lib/data";
 import { formatLabel, priceLabel, serial } from "@/lib/format";
+import { Pagination, pageHref } from "@/components/pagination";
+import { PAGE_SIZE } from "@/lib/constants";
 
 const clean = (raw: string) =>
   decodeURIComponent(raw).replace(/^@/, "").toLowerCase();
@@ -46,13 +49,17 @@ export default function CreatorPage(props: PageProps<"/[handle]">) {
 
 async function CreatorPageContent(props: PageProps<"/[handle]">) {
   const { handle } = await props.params;
+  const { page } = await props.searchParams;
   const doc = await getProfileByHandle(clean(handle));
   if (!doc) notFound();
 
   const profile = toPublicProfile(doc);
-  const posts = (await listPosts(doc.userId, { liveOnly: true })).map(
-    toPublicPost,
-  );
+  const list = await listPostsPage(doc.userId, {
+    liveOnly: true,
+    page: parsePage(page),
+    pageSize: PAGE_SIZE.creator,
+  });
+  const posts = list.items.map(toPublicPost);
 
   return (
     <>
@@ -71,7 +78,7 @@ async function CreatorPageContent(props: PageProps<"/[handle]">) {
                 tone: profile.tone,
                 links: profile.links,
                 since: `EST. ${new Date(profile.createdAt).getFullYear()}`,
-                drops: posts.length,
+                drops: list.total,
               }}
             />
           </Reveal>
@@ -89,11 +96,11 @@ async function CreatorPageContent(props: PageProps<"/[handle]">) {
               <Words text="Drops" inView />
             </h1>
             <span className="font-mono text-[12px] text-mute">
-              {posts.length} available
+              {list.total} available
             </span>
           </div>
 
-          {posts.length === 0 ? (
+          {list.total === 0 ? (
             <p className="py-16 text-[16px] text-mute">
               Nothing on sale yet — check back soon.
             </p>
@@ -126,6 +133,13 @@ async function CreatorPageContent(props: PageProps<"/[handle]">) {
               ))}
             </ul>
           )}
+          <Pagination
+            page={list.page}
+            totalPages={list.totalPages}
+            total={list.total}
+            pageSize={list.pageSize}
+            href={pageHref(`/${profile.handle}`)}
+          />
         </div>
       </main>
       <PublicFooter />

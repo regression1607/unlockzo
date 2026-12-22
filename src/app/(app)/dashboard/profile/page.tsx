@@ -2,7 +2,7 @@ import { PageSkeleton } from "@/components/app/app-header";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ProfileForm } from "@/components/app/profile-form";
-import { listPosts } from "@/lib/data";
+import { countLivePosts } from "@/lib/data";
 import { requireProfile } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Profile" };
@@ -17,7 +17,7 @@ export default function ProfilePage() {
 
 async function ProfilePageContent() {
   const { profile } = await requireProfile("/dashboard/profile");
-  const posts = await listPosts(profile.userId, { liveOnly: true });
+  const liveDrops = await countLivePosts(profile.userId);
 
   return (
     <div className="mx-auto max-w-[1240px] px-6 pt-14">
@@ -44,7 +44,7 @@ async function ProfilePageContent() {
             tone: profile.tone,
             links: profile.links,
             image: profile.image,
-            drops: posts.length,
+            drops: liveDrops,
             since: `EST. ${profile.createdAt.getFullYear()}`,
           }}
         />

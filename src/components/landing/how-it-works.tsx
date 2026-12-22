@@ -16,13 +16,13 @@ const STEPS = [
   {
     n: "02",
     title: "Post a drop.",
-    body: "A title, a price, and the thing itself: paste a Drive, MEGA or Notion link, or upload a file up to 10 MB. It's printed as a ticket — nobody sees what's inside until they pay.",
+    body: "A title, a price, and the thing itself: paste a GitHub, Notion or Drive link, or upload a file up to 10 MB. It's printed as a ticket — nobody sees what's inside until they pay.",
     visual: <FormVisual />,
   },
   {
     n: "03",
     title: "Share one link.",
-    body: "Every drop gets a clean link like unlockzo.in/ravi/thermodynamics. Put it under your video, in your bio, in the Telegram group. Buyers pay with UPI and it unlocks instantly.",
+    body: "Every drop gets a clean link like unlockzo.in/aman/dsa-sheet. Put it under your video, in your bio, in a LinkedIn post. Buyers pay with UPI — no account, no sign-up — and it unlocks instantly.",
     visual: <LinkVisual />,
   },
 ];
@@ -100,11 +100,10 @@ function CardVisual() {
       <div className="w-[230px] shrink-0">
         <CreatorCard
           data={{
-            handle: "ravi.physics",
-            name: "Ravi Menon",
-            headline:
-              "Physics for JEE, one chapter at a time. 180k on YouTube.",
-            location: "Kochi",
+            handle: "code.with.aman",
+            name: "Aman Verma",
+            headline: "DSA & system design for placements. 220k on YouTube.",
+            location: "Bengaluru",
             phone: null,
             image: null,
             tone: "ink",
@@ -125,12 +124,9 @@ function FormVisual() {
   return (
     <div className="max-w-[460px] rounded-2xl border border-ink/10 bg-paper-2/60 p-5">
       <div className="space-y-4">
-        <MockField
-          label="Title"
-          value="Thermodynamics, handwritten — full chapter"
-        />
+        <MockField label="Title" value="180 DSA problems, sorted by pattern" />
         <div className="grid grid-cols-[1fr_1.4fr] gap-4">
-          <MockField label="Price" value="₹49" />
+          <MockField label="Price" value="₹99" />
           <div>
             <div className="label text-mute">Delivery</div>
             <div className="mt-2 flex rounded-full bg-ink/5 p-1 text-[13px]">
@@ -143,7 +139,7 @@ function FormVisual() {
             </div>
           </div>
         </div>
-        <MockField label="Link" value="drive.google.com/file/d/1x…" mono />
+        <MockField label="Link" value="notion.so/aman/dsa-sheet-8f2c…" mono />
       </div>
     </div>
   );
@@ -185,7 +181,7 @@ function LinkVisual() {
       className="group flex w-full max-w-[460px] items-center gap-3 rounded-full border border-ink/15 bg-paper py-2 pr-2 pl-5 text-left transition-colors hover:border-ink"
     >
       <span className="min-w-0 flex-1 truncate font-mono text-[13px]">
-        <span className="text-mute">unlockzo.in/</span>ravi/thermodynamics
+        <span className="text-mute">unlockzo.in/</span>aman/dsa-sheet
       </span>
       <span className="relative grid h-9 w-24 place-items-center overflow-hidden rounded-full bg-ink text-[12px] font-medium text-paper">
         <motion.span

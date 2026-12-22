@@ -16,7 +16,7 @@ const DOCS: Record<string, { title: string; sections: [string, string][] }> = {
       ],
       [
         "Accounts",
-        "You sign in with Google. Sellers must complete a profile with accurate details, including a working Indian mobile number. You are responsible for activity on your account.",
+        "Sellers sign in with Google and must complete a profile with accurate details, including a working Indian mobile number. Buyers can purchase with just an email address; each purchase comes with a private access link that you should keep to yourself. You are responsible for activity on your account and your links.",
       ],
       [
         "What you can sell",
@@ -41,7 +41,7 @@ const DOCS: Record<string, { title: string; sections: [string, string][] }> = {
     sections: [
       [
         "What we collect",
-        "Your Google name, email and photo; the profile details you enter (handle, headline, bio, city, social links, mobile number); what you sell and buy; and basic technical logs such as IP address for security and rate limiting.",
+        "For buyers: the email you enter at checkout. For sellers and signed-in users: your Google name, email and photo; the profile details you enter (handle, headline, bio, city, social links, mobile number); what you sell and buy; and basic technical logs such as IP address for security and rate limiting.",
       ],
       [
         "What we don't collect",

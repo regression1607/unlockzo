@@ -4,12 +4,16 @@ import { Magnetic, Reveal } from "@/components/ui/motion";
 
 const FAQ = [
   {
-    q: "Do I have to upload my files here?",
-    a: "No. Most people paste a Google Drive, MEGA, Dropbox or Notion link — we only reveal it after payment. If you'd rather not depend on a link, upload the file (up to 10 MB) and we deliver it with a download link that expires in five minutes.",
+    q: "Do buyers need an account?",
+    a: "No. They type their email, pay with UPI or card, and get a private link to what they bought on the spot — and in their inbox. If they ever sign in with Google using the same email, everything shows up in one library.",
   },
   {
     q: "What can I sell?",
-    a: "Anything you made and have the right to sell: notes, guides, templates, presets, code, trackers, mock papers. Pirated coaching material, other people's courses and anything illegal gets taken down.",
+    a: "Anything you made and have the right to sell: prompt packs, DSA sheets, interview notes, system design write-ups, starter repos, templates, Notion dashboards. Leaked course content and other people's paid material get taken down.",
+  },
+  {
+    q: "Do I have to upload my files here?",
+    a: "No. Most creators paste a GitHub, Notion or Google Drive link — we only reveal it after payment. If you'd rather not depend on a link, upload the file (up to 10 MB) and we deliver it with a download link that expires in five minutes.",
   },
   {
     q: "How and when do I get paid?",
@@ -17,11 +21,7 @@ const FAQ = [
   },
   {
     q: "Can a buyer just share my link with friends?",
-    a: "A buyer has to be signed in to open what they bought, and file downloads expire within minutes. A Drive link can still be forwarded once someone has it, so for anything precious, upload the file instead.",
-  },
-  {
-    q: "Do buyers need an account?",
-    a: "Yes — a one-tap Google sign-in. It's what lets them come back to their library any time and re-open what they paid for.",
+    a: "Your public link only shows the ticket and the price. Each purchase gets its own private access link, and uploaded files download through links that expire within minutes. A Drive or Notion link can still be forwarded once someone has it, so for anything precious, upload the file instead.",
   },
 ];
 

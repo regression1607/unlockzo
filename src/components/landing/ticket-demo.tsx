@@ -66,11 +66,11 @@ export function TicketDemo() {
           <Ticket
             size="sm"
             tone="moss"
-            title="Resume that got me into a Big-4 firm"
-            category="template"
-            format="DOCX"
-            price="₹99"
-            handle="neha.writes"
+            title="120 ChatGPT prompts for cold emails"
+            category="prompts"
+            format="Notion"
+            price="₹149"
+            handle="promptsbypriya"
             serial="№ 014"
           />
         </motion.div>
@@ -87,11 +87,11 @@ export function TicketDemo() {
           <Ticket
             size="sm"
             tone="butter"
-            title="Lightroom presets — Jaipur golden hour"
-            category="presets"
-            format="ZIP"
-            price="₹149"
-            handle="frames.by.kabir"
+            title="Next.js SaaS starter — auth + payments"
+            category="code"
+            format="GitHub"
+            price="₹299"
+            handle="dev.kabir"
             serial="№ 031"
           />
         </motion.div>
@@ -107,11 +107,11 @@ export function TicketDemo() {
           <Ticket
             size="md"
             tone="ember"
-            title="Thermodynamics, handwritten — full chapter"
-            category="notes"
-            format="PDF · 38 pages"
-            price="₹49"
-            handle="ravi.physics"
+            title="180 DSA problems, sorted by pattern"
+            category="dsa"
+            format="XLSX · 180 rows"
+            price="₹99"
+            handle="code.with.aman"
             serial="№ 007"
           />
           <Padlock open={phase === "unlocked"} />
@@ -131,14 +131,14 @@ export function TicketDemo() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[14px] font-medium blur-[5px]">
-                    thermo-chapter-notes.pdf
+                    dsa-patterns-sheet.xlsx
                   </div>
                   <div className="text-[12px] text-mute">
-                    Locked · pay once, keep forever
+                    Locked · pay once, no sign-up
                   </div>
                 </div>
                 <span className="rounded-full bg-ink px-3 py-1.5 text-[12px] font-medium text-paper">
-                  Unlock ₹49
+                  Unlock ₹99
                 </span>
               </Row>
             )}
@@ -149,7 +149,7 @@ export function TicketDemo() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="text-[14px] font-medium">
-                    Paying ₹49 to @ravi.physics
+                    Paying ₹99 to @code.with.aman
                   </div>
                   <div className="mt-2 h-1 overflow-hidden rounded-full bg-ink/10">
                     <motion.div
@@ -174,10 +174,10 @@ export function TicketDemo() {
                 </motion.span>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[14px] font-medium">
-                    thermo-chapter-notes.pdf
+                    dsa-patterns-sheet.xlsx
                   </div>
                   <div className="text-[12px] text-mute">
-                    4.2 MB · unlocked just now
+                    1.2 MB · unlocked just now
                   </div>
                 </div>
                 <span className="rounded-full border border-ink/15 px-3 py-1.5 text-[12px] font-medium">

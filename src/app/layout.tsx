@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     template: "%s · Unlockzo",
   },
   description:
-    "Sell your notes, PDFs, templates and files with one link. Drop it in your YouTube description, get paid when someone unlocks.",
+    "Sell your prompts, DSA sheets, code and notes with one link. Drop it under your video — buyers pay with UPI, no sign-up, and it unlocks instantly.",
   openGraph: { siteName: "Unlockzo", type: "website", locale: "en_IN" },
   twitter: { card: "summary_large_image" },
 };

@@ -20,6 +20,22 @@ globalForMongo._unlockzoMongo = mongoClient;
 
 export const db = mongoClient.db();
 
+let connecting: Promise<MongoClient> | null = null;
+
+/**
+ * The driver closes the client for good if its first connection attempt fails (e.g. the
+ * database was down or the IP wasn't allow-listed yet), so every later query would throw
+ * "Topology is closed" until a restart. Calling connect() again revives the same client —
+ * which Better Auth also holds — so we retry on the next request instead.
+ */
+export function ensureConnected() {
+  connecting ??= mongoClient.connect().catch((error) => {
+    connecting = null;
+    throw error;
+  });
+  return connecting;
+}
+
 export type SocialLinks = {
   youtube?: string;
   instagram?: string;
@@ -72,7 +88,11 @@ export type PostDoc = {
 
 export type OrderDoc = {
   _id?: ObjectId;
-  buyerId: string;
+  /** Signed-in buyer, or null for a guest who paid with just an email. */
+  buyerId: string | null;
+  buyerEmail: string;
+  /** Private bearer link (/a/<token>) that opens the drop — works without an account. */
+  accessToken: string;
   postId: ObjectId;
   creatorId: string;
   amountPaise: number;
@@ -98,15 +118,24 @@ function ensureIndexes() {
     db.collection("posts").createIndex({ creatorId: 1, createdAt: -1 }),
     db.collection("orders").createIndex({ buyerId: 1, postId: 1, status: 1 }),
     db.collection("orders").createIndex({ creatorId: 1, status: 1 }),
+    db.collection("orders").createIndex({ buyerEmail: 1, status: 1 }),
+    db.collection("orders").createIndex(
+      { accessToken: 1 },
+      {
+        unique: true,
+        partialFilterExpression: { accessToken: { $type: "string" } },
+      },
+    ),
     db
-      .collection("orders")
-      .createIndex(
-        { razorpayOrderId: 1 },
-        {
-          unique: true,
-          partialFilterExpression: { razorpayOrderId: { $type: "string" } },
-        },
-      ),
+      .collection("rate_limits")
+      .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    db.collection("orders").createIndex(
+      { razorpayOrderId: 1 },
+      {
+        unique: true,
+        partialFilterExpression: { razorpayOrderId: { $type: "string" } },
+      },
+    ),
   ])
     .then(() => undefined)
     .catch((error) => {
@@ -119,10 +148,14 @@ function ensureIndexes() {
 export async function collections() {
   // Database reads happen per request; never during prerendering of the static shell.
   await io();
+  await ensureConnected();
   await ensureIndexes();
   return {
     profiles: db.collection<ProfileDoc>("profiles") as Collection<ProfileDoc>,
     posts: db.collection<PostDoc>("posts") as Collection<PostDoc>,
     orders: db.collection<OrderDoc>("orders") as Collection<OrderDoc>,
+    rateLimits: db.collection<{ _id: string; count: number; expiresAt: Date }>(
+      "rate_limits",
+    ),
   };
 }

@@ -2,17 +2,21 @@ export const SHARE_HOST = "unlockzo.in";
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
+export const PAGE_SIZE = { dashboard: 10, creator: 12, library: 12 } as const;
+
 export const MIN_PRICE_RUPEES = 10;
 export const MAX_PRICE_RUPEES = 49_999;
 
 export const CATEGORIES = [
-  { id: "notes", label: "Notes" },
-  { id: "ebook", label: "eBook / Guide" },
-  { id: "template", label: "Template" },
-  { id: "course", label: "Course material" },
-  { id: "presets", label: "Presets & assets" },
-  { id: "code", label: "Code & projects" },
+  { id: "prompts", label: "AI prompts" },
+  { id: "dsa", label: "DSA & interview prep" },
+  { id: "code", label: "Code & starter kits" },
+  { id: "notes", label: "Notes & cheat sheets" },
   { id: "sheet", label: "Sheets & trackers" },
+  { id: "template", label: "Templates" },
+  { id: "ebook", label: "eBook / Guide" },
+  { id: "course", label: "Course material" },
+  { id: "presets", label: "Design assets" },
   { id: "other", label: "Something else" },
 ] as const;
 

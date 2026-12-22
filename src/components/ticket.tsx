@@ -59,7 +59,7 @@ export function Ticket({
         )}
       >
         <div className="label flex items-center gap-2 opacity-70">
-          <span className="shrink-0">{categoryLabel(category)}</span>
+          <span className="min-w-0 truncate">{categoryLabel(category)}</span>
           <span className="h-px w-4 shrink-0 bg-current opacity-50 @max-[340px]:hidden" />
           <span className="truncate @max-[340px]:hidden">{format}</span>
         </div>
@@ -67,7 +67,7 @@ export function Ticket({
           className={cn(
             "font-serif-tight min-h-0 text-balance [overflow-wrap:anywhere]",
             size === "sm"
-              ? "line-clamp-2 text-[clamp(15px,6.6cqw,24px)]"
+              ? "line-clamp-2 text-[clamp(15px,6.6cqw,24px)] @max-[300px]:line-clamp-1"
               : "line-clamp-3",
             size === "md" && "text-[clamp(20px,6.4cqw,36px)]",
             size === "lg" && "text-[clamp(24px,6.6cqw,52px)]",

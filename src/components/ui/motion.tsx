@@ -1,12 +1,13 @@
 "use client";
 
 import {
+  AnimatePresence,
   motion,
   useMotionValue,
   useSpring,
   type HTMLMotionProps,
 } from "motion/react";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -124,5 +125,43 @@ export function Magnetic({
     >
       {children}
     </motion.span>
+  );
+}
+
+/** Cycles through words in place, each rising out of a clipping mask. */
+export function RotatingWord({
+  words,
+  interval = 2200,
+  className,
+}: {
+  words: string[];
+  interval?: number;
+  className?: string;
+}) {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setI((n) => (n + 1) % words.length), interval);
+    return () => clearInterval(id);
+  }, [words.length, interval]);
+
+  return (
+    <span
+      className={`relative inline-grid pb-[0.14em] align-top [clip-path:inset(0_-100vw)] ${className ?? ""}`}
+    >
+      <span className="sr-only">{words.join(", ")}</span>
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span
+          key={words[i]}
+          aria-hidden
+          initial={{ y: "105%", rotate: 3 }}
+          animate={{ y: "0%", rotate: 0 }}
+          exit={{ y: "-105%", rotate: -3 }}
+          transition={{ duration: 0.75, ease: EASE }}
+          className="col-start-1 row-start-1 whitespace-nowrap"
+        >
+          {words[i]}
+        </motion.span>
+      </AnimatePresence>
+    </span>
   );
 }

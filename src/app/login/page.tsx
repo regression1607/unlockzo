@@ -42,11 +42,11 @@ export default function LoginPage(props: PageProps<"/login">) {
           <div className="mt-16 w-[78%] max-w-[460px] -rotate-3">
             <Ticket
               tone="butter"
-              title="DSA sheet — 180 problems, sorted by pattern"
-              category="sheet"
-              format="XLSX"
-              price="₹79"
-              handle="codewithanu"
+              title="120 ChatGPT prompts for cold emails"
+              category="prompts"
+              format="Notion"
+              price="₹149"
+              handle="promptsbypriya"
               serial="№ 022"
             />
           </div>

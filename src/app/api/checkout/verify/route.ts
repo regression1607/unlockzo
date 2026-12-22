@@ -1,10 +1,10 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { markOrderPaid } from "@/lib/data";
+import { sendAccessEmail } from "@/lib/email";
 import { features } from "@/lib/env";
 import { collections } from "@/lib/mongo";
 import { verifyPaymentSignature } from "@/lib/razorpay";
-import { getSession } from "@/lib/session";
 
 const body = z.object({
   razorpay_order_id: z.string().min(1).max(64),
@@ -12,10 +12,11 @@ const body = z.object({
   razorpay_signature: z.string().min(1).max(256),
 });
 
+/**
+ * Called by the browser right after Checkout succeeds. The Razorpay signature proves the
+ * payment belongs to this order, so no account is required; it returns the access token.
+ */
 export async function POST(request: Request) {
-  const session = await getSession();
-  if (!session)
-    return NextResponse.json({ error: "Sign in first" }, { status: 401 });
   if (!features.payments)
     return NextResponse.json({ error: "Payments are off" }, { status: 503 });
 
@@ -40,16 +41,13 @@ export async function POST(request: Request) {
 
   const { orders } = await collections();
   const order = await orders.findOne({ razorpayOrderId: razorpay_order_id });
-  if (!order || order.buyerId !== session.user.id) {
+  if (!order)
     return NextResponse.json({ error: "Order not found" }, { status: 404 });
-  }
 
-  await markOrderPaid(
+  const paid = await markOrderPaid(
     { razorpayOrderId: razorpay_order_id },
     razorpay_payment_id,
   );
-  return NextResponse.json({
-    status: "unlocked",
-    postId: order.postId.toHexString(),
-  });
+  if (paid) after(() => sendAccessEmail(paid));
+  return NextResponse.json({ status: "unlocked", token: order.accessToken });
 }

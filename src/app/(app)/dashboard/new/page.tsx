@@ -35,7 +35,7 @@ async function NewPostPageContent() {
           defaults={{
             title: "",
             description: "",
-            category: "notes",
+            category: "prompts",
             price: "49",
             tone: profile.tone,
             deliveryKind: "link",

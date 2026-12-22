@@ -1,13 +1,14 @@
 "use client";
 
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Arrow, btn } from "@/components/ui/button";
+import { Arrow, btn, cn } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 
-type Mode = "anon" | "owner" | "unlocked" | "buy";
+/** guest = not signed in (pays with just an email); buy = signed in. */
+type Mode = "guest" | "owner" | "unlocked" | "buy";
 
 type RazorpayResponse = {
   razorpay_order_id: string;
@@ -51,13 +52,17 @@ export function BuyButton({
   editHref: string;
 }) {
   const router = useRouter();
+  const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
 
-  const goToLibrary = () => {
+  const finish = (token?: string) => {
     setDone(true);
-    setTimeout(() => router.push(`/library?u=${postId}`), 700);
+    // Guests land on their private access page; signed-in buyers in their library.
+    const target =
+      mode === "guest" && token ? `/a/${token}?new=1` : `/library?u=${postId}`;
+    setTimeout(() => router.push(target), 600);
   };
 
   const buy = async () => {
@@ -67,12 +72,14 @@ export function BuyButton({
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ postId }),
+        body: JSON.stringify({
+          postId,
+          ...(mode === "guest" ? { email } : {}),
+        }),
       });
       const data = await res.json();
-      if (res.status === 401) return router.push(loginHref);
       if (!res.ok) throw new Error(data.error ?? "Something went wrong");
-      if (data.status === "unlocked") return goToLibrary();
+      if (data.status === "unlocked") return finish(data.token);
       if (data.status === "owner") return router.push(editHref);
 
       if (!(await loadCheckout()) || !window.Razorpay)
@@ -85,6 +92,7 @@ export function BuyButton({
         name: "Unlockzo",
         description: data.title,
         prefill: data.prefill,
+        readonly: { email: true },
         theme: { color: "#161512" },
         handler: async (response: RazorpayResponse) => {
           const verify = await fetch("/api/checkout/verify", {
@@ -92,11 +100,14 @@ export function BuyButton({
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(response),
           });
-          if (verify.ok) goToLibrary();
-          else
+          const result = await verify.json().catch(() => ({}));
+          if (verify.ok) finish(result.token);
+          else {
+            setBusy(false);
             setError(
-              "Payment received but not confirmed yet — check your library in a minute.",
+              "Payment received but not confirmed yet — your access link will arrive by email.",
             );
+          }
         },
         modal: { ondismiss: () => setBusy(false) },
       });
@@ -134,52 +145,85 @@ export function BuyButton({
     );
   }
 
-  if (mode === "anon") {
-    return (
-      <div className="space-y-3">
-        <Link href={loginHref} className={btn("ember", "lg", "w-full")}>
-          {isFree ? "Sign in to get it free" : `Unlock for ${priceText}`}{" "}
-          <Arrow />
-        </Link>
-        <p className="text-center text-[13px] text-mute">
-          One-tap Google sign-in, then {isFree ? "it's yours" : "pay"}.
-        </p>
-      </div>
-    );
-  }
+  const label = isFree ? "Get it free" : `Unlock for ${priceText}`;
 
   return (
-    <div className="space-y-3">
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!busy && !done) buy();
+      }}
+      className="space-y-3"
+    >
+      {mode === "guest" && (
+        <label className="block">
+          <span className="label text-mute">Where should we send it?</span>
+          <input
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@gmail.com"
+            autoComplete="email"
+            inputMode="email"
+            className="mt-2 h-14 w-full rounded-full border border-ink/15 bg-transparent px-5 text-[16px] outline-none transition-colors focus:border-ink"
+          />
+        </label>
+      )}
       <motion.button
-        type="button"
-        onClick={buy}
+        type="submit"
         disabled={busy || done}
         whileTap={{ scale: 0.97 }}
         className={btn(done ? "primary" : "ember", "lg", "w-full")}
       >
-        {done ? (
-          <>
-            <Icon.check className="h-4 w-4" /> Unlocked
-          </>
-        ) : busy ? (
-          "Opening…"
-        ) : (
-          <>
-            {isFree ? "Get it free" : `Unlock for ${priceText}`} <Arrow />
-          </>
-        )}
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.span
+            key={done ? "done" : busy ? "busy" : "idle"}
+            initial={{ y: 10, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: -10, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="flex items-center gap-2"
+          >
+            {done ? (
+              <>
+                <Icon.check className="h-4 w-4" /> Unlocked
+              </>
+            ) : busy ? (
+              "Opening…"
+            ) : (
+              <>
+                {label} <Arrow />
+              </>
+            )}
+          </motion.span>
+        </AnimatePresence>
       </motion.button>
+
       {error ? (
         <p className="text-center text-[13px] text-ember-deep" role="alert">
           {error}
         </p>
       ) : (
-        !isFree && (
-          <p className="text-center text-[13px] text-mute">
-            Secure checkout by Razorpay · UPI, cards, netbanking
-          </p>
-        )
+        <p className={cn("text-center text-[13px] text-mute")}>
+          {mode === "guest" ? (
+            <>
+              No account needed{isFree ? "" : " · UPI, cards, netbanking"}.{" "}
+              <Link
+                href={loginHref}
+                className="text-ink underline underline-offset-4"
+              >
+                Sign in
+              </Link>{" "}
+              to keep it in a library.
+            </>
+          ) : isFree ? (
+            "It goes straight to your library."
+          ) : (
+            "Secure checkout by Razorpay · UPI, cards, netbanking"
+          )}
+        </p>
       )}
-    </div>
+    </form>
   );
 }

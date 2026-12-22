@@ -2,10 +2,12 @@ import "server-only";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { collections, type ProfileDoc } from "@/lib/mongo";
+import { collections, ensureConnected, type ProfileDoc } from "@/lib/mongo";
 
 export async function getSession() {
-  return auth.api.getSession({ headers: await headers() });
+  const requestHeaders = await headers();
+  await ensureConnected();
+  return auth.api.getSession({ headers: requestHeaders });
 }
 
 export async function getProfile(userId: string) {
@@ -21,9 +23,7 @@ export async function requireUser(next: string) {
 }
 
 /** Signed-in user with a completed profile, or redirect to onboarding. */
-export async function requireProfile(
-  next: string,
-): Promise<{
+export async function requireProfile(next: string): Promise<{
   user: Awaited<ReturnType<typeof requireUser>>;
   profile: ProfileDoc;
 }> {

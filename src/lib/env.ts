@@ -25,6 +25,8 @@ export const env = {
   R2_ACCESS_KEY_ID: read("R2_ACCESS_KEY_ID"),
   R2_SECRET_ACCESS_KEY: read("R2_SECRET_ACCESS_KEY"),
   R2_BUCKET_NAME: read("R2_BUCKET_NAME"),
+  RESEND_API_KEY: read("RESEND_API_KEY"),
+  EMAIL_FROM: read("EMAIL_FROM") ?? "Unlockzo <onboarding@resend.dev>",
   PLATFORM_FEE_PERCENT: Number(read("PLATFORM_FEE_PERCENT") ?? 10),
   PAYOUT_HOLD_DAYS: Number(read("PAYOUT_HOLD_DAYS") ?? 7),
   // Email + password sign-in for local testing only. Never enabled in production.
@@ -35,6 +37,7 @@ export const features = {
   google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
   devLogin: env.DEV_LOGIN,
   payments: Boolean(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET),
+  email: Boolean(read("RESEND_API_KEY")),
   uploads: Boolean(
     env.R2_ACCOUNT_ID &&
     env.R2_ACCESS_KEY_ID &&

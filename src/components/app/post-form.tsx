@@ -171,7 +171,7 @@ export function PostForm({
               onChange={(e) => set("title", e.target.value)}
               required
               maxLength={90}
-              placeholder="Thermodynamics, handwritten — full chapter"
+              placeholder="180 DSA problems, sorted by pattern"
               className="font-serif text-[26px]"
             />
           </Field>
@@ -214,8 +214,8 @@ export function PostForm({
 
         <section className="space-y-7">
           <SectionTitle n="02" title="Price">
-            Set 0 to give it away free — buyers still sign in, so you see who
-            grabbed it.
+            Set 0 to give it away free — buyers leave their email, so you see
+            who grabbed it.
           </SectionTitle>
           <div className="grid items-end gap-6 sm:grid-cols-[200px_1fr]">
             <Field label="Price in rupees" error={errors.price}>
@@ -293,13 +293,13 @@ export function PostForm({
                 <Field
                   label="Link"
                   error={errors.url}
-                  hint="Drive · MEGA · Dropbox · Notion · anything"
+                  hint="GitHub · Notion · Drive · anything"
                 >
                   <Input
                     name="url"
                     value={v.url}
                     onChange={(e) => set("url", e.target.value.trim())}
-                    placeholder="https://drive.google.com/file/d/…"
+                    placeholder="https://notion.so/… or github.com/… or drive.google.com/…"
                     autoCapitalize="off"
                     spellCheck={false}
                     className="font-mono text-[14px]"
@@ -476,8 +476,8 @@ export function PostForm({
         </motion.div>
         <p className="mt-6 text-[13px] leading-relaxed text-mute">
           {Number(v.price) > 0
-            ? "Buyers pay with UPI, card or netbanking, then it unlocks in their library."
-            : "Free drops unlock instantly after sign-in."}
+            ? "Buyers pay with UPI, card or netbanking — no account — and it unlocks instantly."
+            : "Free drops unlock instantly — buyers just leave their email."}
         </p>
       </aside>
     </div>

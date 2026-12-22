@@ -1,16 +1,16 @@
 const ITEMS = [
-  "Handwritten notes",
-  "Resume templates",
-  "Lightroom presets",
+  "ChatGPT prompt packs",
   "DSA sheets",
-  "Notion planners",
-  "Recipe books",
-  "UPSC answer sheets",
-  "Excel trackers",
-  "Beat packs",
-  "Mock papers",
-  "Source code",
-  "Fitness plans",
+  "LeetCode patterns",
+  "System design notes",
+  "Next.js starter kits",
+  "Interview cheat sheets",
+  "Resume templates",
+  "Notion dashboards",
+  "SQL practice sets",
+  "Midjourney prompts",
+  "Cold email scripts",
+  "Portfolio templates",
 ];
 
 export function Marquee() {

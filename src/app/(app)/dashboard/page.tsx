@@ -7,7 +7,15 @@ import { PostActions } from "@/components/app/post-actions";
 import { Ticket } from "@/components/ticket";
 import { Arrow, btn, cn } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/motion";
-import { listPosts, toPublicPost } from "@/lib/data";
+import { Pagination, pageHref } from "@/components/pagination";
+import { PAGE_SIZE } from "@/lib/constants";
+import { collections } from "@/lib/mongo";
+import {
+  creatorTotals,
+  listPostsPage,
+  parsePage,
+  toPublicPost,
+} from "@/lib/data";
 import { env, features } from "@/lib/env";
 import { formatLabel, priceLabel, rupees, serial } from "@/lib/format";
 import { requireProfile } from "@/lib/session";
@@ -23,23 +31,25 @@ export default function DashboardPage(props: PageProps<"/dashboard">) {
 }
 
 async function DashboardPageContent(props: PageProps<"/dashboard">) {
-  const { created } = await props.searchParams;
+  const { created, page: rawPage } = await props.searchParams;
   const { profile } = await requireProfile("/dashboard");
-  const posts = (await listPosts(profile.userId)).map(toPublicPost);
+  const [list, totals] = await Promise.all([
+    listPostsPage(profile.userId, {
+      page: parsePage(rawPage),
+      pageSize: PAGE_SIZE.dashboard,
+    }),
+    creatorTotals(profile.userId),
+  ]);
+  const posts = list.items.map(toPublicPost);
   const shareBase = `${env.SITE_URL.replace(/\/$/, "")}/${profile.handle}`;
 
-  const totals = posts.reduce(
-    (acc, p) => ({
-      earnings: acc.earnings + p.earningsPaise,
-      unlocks: acc.unlocks + p.unlocks,
-      views: acc.views + p.views,
-    }),
-    { earnings: 0, unlocks: 0, views: 0 },
-  );
-  const fresh =
+  const freshDoc =
     typeof created === "string"
-      ? posts.find((p) => p.slug === created)
-      : undefined;
+      ? await (
+          await collections()
+        ).posts.findOne({ creatorId: profile.userId, slug: created })
+      : null;
+  const fresh = freshDoc ? toPublicPost(freshDoc) : undefined;
   const firstName = profile.name.split(" ")[0];
 
   return (
@@ -85,11 +95,7 @@ async function DashboardPageContent(props: PageProps<"/dashboard">) {
           ["Earned", rupees(totals.earnings), "after platform fee"],
           ["Unlocks", totals.unlocks.toLocaleString("en-IN"), "all time"],
           ["Page views", totals.views.toLocaleString("en-IN"), "across drops"],
-          [
-            "Live drops",
-            String(posts.filter((p) => p.status === "live").length),
-            `of ${posts.length}`,
-          ],
+          ["Live drops", String(totals.live), `of ${totals.total}`],
         ].map(([label, value, sub], i) => (
           <Reveal key={label} delay={i * 0.05} className="bg-paper p-6 sm:p-7">
             <dt className="label text-mute">{label}</dt>
@@ -105,11 +111,11 @@ async function DashboardPageContent(props: PageProps<"/dashboard">) {
         <div className="flex items-baseline justify-between border-b border-ink/10 pb-4">
           <h2 className="font-serif text-[32px] leading-none">Drops</h2>
           <span className="font-mono text-[12px] text-mute">
-            {posts.length} total
+            {totals.total} total
           </span>
         </div>
 
-        {posts.length === 0 ? (
+        {totals.total === 0 ? (
           <EmptyState handle={profile.handle} />
         ) : (
           <ul>
@@ -168,6 +174,13 @@ async function DashboardPageContent(props: PageProps<"/dashboard">) {
             ))}
           </ul>
         )}
+        <Pagination
+          page={list.page}
+          totalPages={list.totalPages}
+          total={list.total}
+          pageSize={list.pageSize}
+          href={pageHref("/dashboard")}
+        />
       </section>
     </div>
   );
@@ -181,7 +194,7 @@ function EmptyState({ handle }: { handle: string }) {
           size="sm"
           tone="paper"
           title="Your first drop goes here"
-          category="notes"
+          category="prompts"
           price="₹—"
           handle={handle}
           serial="№ 001"
@@ -193,8 +206,8 @@ function EmptyState({ handle }: { handle: string }) {
           Nothing here yet.
         </p>
         <p className="mt-3 max-w-[40ch] text-[15px] text-ink/65">
-          Pick one thing you&apos;ve already made — notes from your last video,
-          a template you use — and put a price on it. It takes about two
+          Pick one thing you&apos;ve already made — a prompt pack, your DSA
+          sheet, a starter repo — and put a price on it. It takes about two
           minutes.
         </p>
         <Link href="/dashboard/new" className={btn("primary", "md", "mt-6")}>
