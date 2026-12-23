@@ -15,10 +15,13 @@ Requires Node 20.9+.
 
 ```bash
 npm install
-cp .env.example .env.local        # then set BETTER_AUTH_SECRET (openssl rand -base64 32) and DEV_LOGIN=true
-npm run db:local                  # terminal 1 — MongoDB on :27017, no install needed
-npm run dev                       # terminal 2 — http://localhost:3000
+cp .env.example .env              # set MONGODB_URI (Atlas), BETTER_AUTH_SECRET, ENCRYPTION_KEY, DEV_LOGIN=true
+npm run dev                       # http://localhost:3000
 ```
+
+`.env` is for local development only; keep `NEXT_PUBLIC_SITE_URL` and `BETTER_AUTH_URL` at
+`http://localhost:3000` there. Production values live in Vercel → Settings → Environment Variables.
+No Atlas yet? `npm run db:local` starts a throwaway MongoDB on :27017 instead.
 
 With `DEV_LOGIN=true`, the sign-in page shows an email box so you can test without Google.
 It is ignored when `NODE_ENV=production`. Free drops work end to end without any keys.

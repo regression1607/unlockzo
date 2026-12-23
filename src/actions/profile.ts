@@ -1,6 +1,7 @@
 "use server";
 
 import { MongoServerError } from "mongodb";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSession, safeNext } from "@/lib/session";
 import { collections } from "@/lib/mongo";
@@ -75,6 +76,9 @@ export async function saveProfile(
     throw error;
   }
 
+  // The app header (a shared layout) shows whether a card exists and its handle; a plain
+  // redirect keeps the old layout, so purge it to re-render with the new card.
+  revalidatePath("/", "layout");
   redirect(safeNext(field("next"), "/dashboard"));
 }
 
