@@ -1,8 +1,8 @@
 export const rupees = (paise: number) => {
   const value = paise / 100;
   return `₹${value.toLocaleString("en-IN", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: Number.isInteger(value) ? 0 : 2,
+    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
+    maximumFractionDigits: 2,
   })}`;
 };
 

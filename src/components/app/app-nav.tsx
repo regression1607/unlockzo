@@ -29,6 +29,16 @@ export function AppNav({ user }: { user: AppNavUser }) {
         p === "/dashboard/new",
     },
     {
+      href: "/dashboard/payments",
+      label: "Payments",
+      match: (p: string) => p.startsWith("/dashboard/payments"),
+    },
+    {
+      href: "/dashboard/plan",
+      label: "Plan",
+      match: (p: string) => p.startsWith("/dashboard/plan"),
+    },
+    {
       href: "/library",
       label: "Library",
       match: (p: string) => p.startsWith("/library"),

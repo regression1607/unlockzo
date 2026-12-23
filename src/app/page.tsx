@@ -6,7 +6,6 @@ import { Pricing } from "@/components/landing/pricing";
 import { WhereItLives } from "@/components/landing/where-it-lives";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
-import { env } from "@/lib/env";
 
 export default function Home() {
   return (
@@ -17,7 +16,7 @@ export default function Home() {
         <Marquee />
         <HowItWorks />
         <WhereItLives />
-        <Pricing feePercent={env.PLATFORM_FEE_PERCENT} />
+        <Pricing />
         <Faq />
         <ClosingCta />
       </main>

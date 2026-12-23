@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { ALLOWED_UPLOADS, MAX_UPLOAD_BYTES } from "@/lib/constants";
+import { entitlement, usageFor } from "@/lib/billing";
+import { ALLOWED_UPLOADS } from "@/lib/constants";
+import { bytes } from "@/lib/plans";
 import { features } from "@/lib/env";
 import { fileExt } from "@/lib/format";
 import { presignUpload } from "@/lib/r2";
@@ -35,9 +37,31 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Bad request" }, { status: 400 });
 
   const { name, size } = parsed.data;
-  if (size > MAX_UPLOAD_BYTES) {
+  const profile = (await getProfile(session.user.id))!;
+  const ent = entitlement(profile);
+  if (ent.plan.maxFileBytes === 0) {
     return NextResponse.json(
-      { error: "Files must be 10 MB or smaller" },
+      {
+        error:
+          "Uploads start on the Basic plan — share a link instead, or upgrade.",
+      },
+      { status: 402 },
+    );
+  }
+  if (size > ent.plan.maxFileBytes) {
+    return NextResponse.json(
+      {
+        error: `Files can be up to ${bytes(ent.plan.maxFileBytes)} on ${ent.plan.name}. Upgrade for larger files.`,
+      },
+      { status: 413 },
+    );
+  }
+  const usage = await usageFor(session.user.id, ent);
+  if (usage.storageBytes + size > ent.plan.storageBytes) {
+    return NextResponse.json(
+      {
+        error: `This would go over your ${bytes(ent.plan.storageBytes)} storage. Delete old files or upgrade.`,
+      },
       { status: 413 },
     );
   }

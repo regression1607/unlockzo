@@ -2,7 +2,6 @@ import { z } from "zod";
 import {
   CATEGORIES,
   MAX_PRICE_RUPEES,
-  MAX_UPLOAD_BYTES,
   MIN_PRICE_RUPEES,
   RESERVED_HANDLES,
   TONE_IDS,
@@ -95,7 +94,7 @@ export const postSchema = z
       .number()
       .int()
       .positive()
-      .max(MAX_UPLOAD_BYTES)
+      .max(100 * 1024 * 1024)
       .optional(),
     fileMime: z.string().max(120).optional(),
   })

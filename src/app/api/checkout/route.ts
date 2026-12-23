@@ -2,11 +2,11 @@ import { randomBytes } from "node:crypto";
 import { ObjectId } from "mongodb";
 import { after, NextResponse } from "next/server";
 import { z } from "zod";
+import { canUnlock, checkUsageAlerts } from "@/lib/billing";
 import { isObjectId, markOrderPaid } from "@/lib/data";
 import { sendAccessEmail } from "@/lib/email";
-import { env, features } from "@/lib/env";
+import { creatorRazorpay, gatewayMessage, getConnection } from "@/lib/gateway";
 import { collections } from "@/lib/mongo";
-import { razorpay } from "@/lib/razorpay";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { getSession } from "@/lib/session";
 
@@ -17,9 +17,13 @@ const body = z.object({
 
 const newAccessToken = () => randomBytes(24).toString("base64url");
 
+const UNAVAILABLE =
+  "This drop is temporarily unavailable. Please check back soon.";
+
 /**
  * Starts an unlock. Signed-in buyers use their account; guests only need an email.
- * Free drops unlock immediately; paid drops return a Razorpay order for Checkout.
+ * Free drops unlock immediately. Paid drops create an order on the *creator's own*
+ * Razorpay account — the money goes to them, Unlockzo takes no cut.
  */
 export async function POST(request: Request) {
   if (!(await rateLimit(`checkout:${clientIp(request)}`, 20, 600))) {
@@ -30,36 +34,33 @@ export async function POST(request: Request) {
   }
 
   const parsed = body.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) {
+  if (!parsed.success)
     return NextResponse.json(
       { error: "Enter a valid email address" },
       { status: 400 },
     );
-  }
 
   const session = await getSession();
   const buyerId = session?.user.id ?? null;
   const buyerEmail = (session?.user.email ?? parsed.data.email ?? "")
     .trim()
     .toLowerCase();
-  if (!buyerEmail) {
+  if (!buyerEmail)
     return NextResponse.json(
       { error: "Enter your email to continue" },
       { status: 400 },
     );
-  }
 
   const { posts, orders, profiles } = await collections();
   const post = await posts.findOne({
     _id: new ObjectId(parsed.data.postId),
     status: "live",
   });
-  if (!post) {
+  if (!post)
     return NextResponse.json(
       { error: "This drop is no longer available" },
       { status: 404 },
     );
-  }
   if (buyerId && post.creatorId === buyerId)
     return NextResponse.json({ status: "owner" });
 
@@ -75,6 +76,11 @@ export async function POST(request: Request) {
     if (owned) return NextResponse.json({ status: "unlocked" });
   }
 
+  const isPaid = post.pricePaise > 0;
+  if (!(await canUnlock(post.creatorId, post._id!, isPaid))) {
+    return NextResponse.json({ error: UNAVAILABLE }, { status: 403 });
+  }
+
   const now = new Date();
   const accessToken = newAccessToken();
   const base = {
@@ -84,77 +90,77 @@ export async function POST(request: Request) {
     postId: post._id!,
     creatorId: post.creatorId,
     amountPaise: post.pricePaise,
+    feePaise: 0,
+    creatorPaise: post.pricePaise,
     opens: 0,
     createdAt: now,
     razorpayPaymentId: null,
     paidAt: null,
   };
 
-  if (post.pricePaise === 0) {
+  if (!isPaid) {
     const { insertedId } = await orders.insertOne({
       ...base,
-      feePaise: 0,
-      creatorPaise: 0,
+      connectionId: null,
       status: "created",
       razorpayOrderId: null,
     });
     const paid = await markOrderPaid({ _id: insertedId }, null);
-    if (paid) after(() => sendAccessEmail(paid));
+    if (paid) {
+      after(() => sendAccessEmail(paid));
+      after(() => checkUsageAlerts(post.creatorId));
+    }
     return NextResponse.json({ status: "unlocked", token: accessToken });
   }
 
-  if (!features.payments) {
+  const conn = await getConnection(post.creatorId);
+  if (!conn || conn.status !== "active") {
     return NextResponse.json(
-      { error: "Payments aren't switched on yet. Try again soon." },
+      {
+        error: "This creator hasn't switched on payments yet. Check back soon.",
+      },
       { status: 503 },
     );
   }
 
-  const feePaise = Math.round(
-    (post.pricePaise * env.PLATFORM_FEE_PERCENT) / 100,
+  const creator = await profiles.findOne(
+    { userId: post.creatorId },
+    { projection: { name: 1 } },
   );
-  const creatorPaise = post.pricePaise - feePaise;
-  const creator = await profiles.findOne({ userId: post.creatorId });
-  const holdUntil =
-    Math.floor(now.getTime() / 1000) + env.PAYOUT_HOLD_DAYS * 86_400;
-
-  const rzpOrder = await razorpay().orders.create({
-    amount: post.pricePaise,
-    currency: "INR",
-    receipt: `uz_${post._id!.toHexString().slice(-8)}_${Date.now().toString(36)}`,
-    notes: { postId: post._id!.toHexString(), buyerEmail },
-    // Razorpay Route: the creator's share goes straight to their linked account,
-    // held for the refund window. Without a linked account the platform settles manually.
-    ...(creator?.razorpayAccountId
-      ? {
-          transfers: [
-            {
-              account: creator.razorpayAccountId,
-              amount: creatorPaise,
-              currency: "INR",
-              on_hold: true,
-              on_hold_until: holdUntil,
-              notes: { postId: post._id!.toHexString() },
-            },
-          ],
-        }
-      : {}),
-  } as Parameters<ReturnType<typeof razorpay>["orders"]["create"]>[0]);
+  let rzpOrderId: string;
+  try {
+    const order = await creatorRazorpay(conn).orders.create({
+      amount: post.pricePaise,
+      currency: "INR",
+      receipt: `uz_${post._id!.toHexString().slice(-8)}_${Date.now().toString(36)}`,
+      notes: { postId: post._id!.toHexString(), buyerEmail, via: "unlockzo" },
+    });
+    rzpOrderId = order.id;
+  } catch (error) {
+    console.error("[checkout] creator gateway error", gatewayMessage(error));
+    return NextResponse.json(
+      {
+        error:
+          "The creator's payment account isn't responding. Try again later.",
+      },
+      { status: 502 },
+    );
+  }
 
   await orders.insertOne({
     ...base,
-    feePaise,
-    creatorPaise,
+    connectionId: conn._id!,
     status: "created",
-    razorpayOrderId: rzpOrder.id,
+    razorpayOrderId: rzpOrderId,
   });
 
   return NextResponse.json({
     status: "pay",
-    keyId: env.RAZORPAY_KEY_ID,
-    orderId: rzpOrder.id,
+    keyId: conn.keyId,
+    orderId: rzpOrderId,
     amount: post.pricePaise,
     title: post.title,
+    merchant: creator?.name ?? "Unlockzo",
     prefill: {
       email: buyerEmail,
       ...(session ? { name: session.user.name } : {}),

@@ -5,6 +5,7 @@ import { ObjectId } from "mongodb";
 import { notFound } from "next/navigation";
 import { PostForm } from "@/components/app/post-form";
 import { isObjectId } from "@/lib/data";
+import { entitlement } from "@/lib/billing";
 import { features } from "@/lib/env";
 import { collections } from "@/lib/mongo";
 import { requireProfile } from "@/lib/session";
@@ -24,6 +25,7 @@ export default function EditPostPage(
 async function EditPostPageContent(props: PageProps<"/dashboard/posts/[id]">) {
   const { id } = await props.params;
   const { profile } = await requireProfile(`/dashboard/posts/${id}`);
+  const { plan } = entitlement(profile);
   if (!isObjectId(id)) notFound();
 
   const { posts } = await collections();
@@ -53,6 +55,8 @@ async function EditPostPageContent(props: PageProps<"/dashboard/posts/[id]">) {
           handle={profile.handle}
           nextSerial={post.serial}
           uploadsEnabled={features.uploads}
+          maxFileBytes={plan.maxFileBytes}
+          planName={plan.name}
           defaults={{
             title: post.title,
             description: post.description,

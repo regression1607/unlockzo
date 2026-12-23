@@ -13,16 +13,26 @@ export function PublicHeader() {
   );
 }
 
-export function PublicFooter() {
+/** `badge` = "Powered by Unlockzo" (removed on plans that include it). */
+export function PublicFooter({ badge = true }: { badge?: boolean }) {
   return (
-    <footer className="mx-auto mt-32 flex max-w-[1240px] flex-col justify-between gap-3 border-t border-ink/10 px-6 py-8 text-[12px] text-mute sm:flex-row">
-      <span>
-        Sold through{" "}
-        <Link href="/" className="text-ink underline-offset-4 hover:underline">
-          Unlockzo
-        </Link>{" "}
-        — payments by Razorpay.
-      </span>
+    <footer className="mx-auto mt-32 flex max-w-[1240px] flex-col items-start justify-between gap-4 border-t border-ink/10 px-6 py-8 text-[12px] text-mute sm:flex-row sm:items-center">
+      {badge ? (
+        <Link
+          href="/"
+          className="group inline-flex items-center gap-2 rounded-full border border-ink/15 py-1.5 pr-3.5 pl-2 text-ink transition-colors hover:border-ink"
+        >
+          <span className="grid h-5 w-5 place-items-center rounded-full bg-ink text-[10px] text-paper">
+            u
+          </span>
+          Powered by <b className="font-semibold">Unlockzo</b>
+          <span className="text-mute transition-colors group-hover:text-ink">
+            · sell your own →
+          </span>
+        </Link>
+      ) : (
+        <span>Secure checkout · payments go directly to the creator.</span>
+      )}
       <span className="flex gap-5">
         <Link href="/legal/terms" className="hover:text-ink">
           Terms

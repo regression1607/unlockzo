@@ -1,10 +1,10 @@
 import { after, NextResponse } from "next/server";
 import { z } from "zod";
+import { checkUsageAlerts } from "@/lib/billing";
 import { markOrderPaid } from "@/lib/data";
 import { sendAccessEmail } from "@/lib/email";
-import { features } from "@/lib/env";
+import { verifyCreatorPayment } from "@/lib/gateway";
 import { collections } from "@/lib/mongo";
-import { verifyPaymentSignature } from "@/lib/razorpay";
 
 const body = z.object({
   razorpay_order_id: z.string().min(1).max(64),
@@ -13,21 +13,25 @@ const body = z.object({
 });
 
 /**
- * Called by the browser right after Checkout succeeds. The Razorpay signature proves the
- * payment belongs to this order, so no account is required; it returns the access token.
+ * Called by the browser right after Checkout succeeds. The signature is checked with the
+ * creator's own key secret, which proves the payment belongs to this order. No account needed.
  */
 export async function POST(request: Request) {
-  if (!features.payments)
-    return NextResponse.json({ error: "Payments are off" }, { status: 503 });
-
   const parsed = body.safeParse(await request.json().catch(() => null));
   if (!parsed.success)
     return NextResponse.json({ error: "Bad request" }, { status: 400 });
   const { razorpay_order_id, razorpay_payment_id, razorpay_signature } =
     parsed.data;
 
+  const { orders, connections } = await collections();
+  const order = await orders.findOne({ razorpayOrderId: razorpay_order_id });
+  if (!order?.connectionId)
+    return NextResponse.json({ error: "Order not found" }, { status: 404 });
+  const conn = await connections.findOne({ _id: order.connectionId });
   if (
-    !verifyPaymentSignature(
+    !conn ||
+    !verifyCreatorPayment(
+      conn,
       razorpay_order_id,
       razorpay_payment_id,
       razorpay_signature,
@@ -39,15 +43,13 @@ export async function POST(request: Request) {
     );
   }
 
-  const { orders } = await collections();
-  const order = await orders.findOne({ razorpayOrderId: razorpay_order_id });
-  if (!order)
-    return NextResponse.json({ error: "Order not found" }, { status: 404 });
-
   const paid = await markOrderPaid(
     { razorpayOrderId: razorpay_order_id },
     razorpay_payment_id,
   );
-  if (paid) after(() => sendAccessEmail(paid));
+  if (paid) {
+    after(() => sendAccessEmail(paid));
+    after(() => checkUsageAlerts(order.creatorId));
+  }
   return NextResponse.json({ status: "unlocked", token: order.accessToken });
 }

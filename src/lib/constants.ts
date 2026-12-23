@@ -1,7 +1,5 @@
 export const SHARE_HOST = "unlockzo.in";
 
-export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
-
 export const PAGE_SIZE = { dashboard: 10, creator: 12, library: 12 } as const;
 
 export const MIN_PRICE_RUPEES = 10;

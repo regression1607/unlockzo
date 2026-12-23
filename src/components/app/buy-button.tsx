@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Arrow, btn, cn } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
+import { loadCheckout } from "@/lib/checkout-client";
 
 /** guest = not signed in (pays with just an email); buy = signed in. */
 type Mode = "guest" | "owner" | "unlocked" | "buy";
@@ -16,26 +17,6 @@ type RazorpayResponse = {
   razorpay_signature: string;
 };
 
-declare global {
-  interface Window {
-    Razorpay?: new (options: Record<string, unknown>) => {
-      open: () => void;
-      on: (e: string, cb: () => void) => void;
-    };
-  }
-}
-
-function loadCheckout() {
-  return new Promise<boolean>((resolve) => {
-    if (window.Razorpay) return resolve(true);
-    const s = document.createElement("script");
-    s.src = "https://checkout.razorpay.com/v1/checkout.js";
-    s.onload = () => resolve(true);
-    s.onerror = () => resolve(false);
-    document.body.appendChild(s);
-  });
-}
-
 export function BuyButton({
   postId,
   priceText,
@@ -43,6 +24,7 @@ export function BuyButton({
   mode,
   loginHref,
   editHref,
+  unavailable,
 }: {
   postId: string;
   priceText: string;
@@ -50,6 +32,8 @@ export function BuyButton({
   mode: Mode;
   loginHref: string;
   editHref: string;
+  /** Set when this drop can't be bought right now (plan limit or no payment account). */
+  unavailable?: string;
 }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -89,7 +73,7 @@ export function BuyButton({
         order_id: data.orderId,
         amount: data.amount,
         currency: "INR",
-        name: "Unlockzo",
+        name: data.merchant,
         description: data.title,
         prefill: data.prefill,
         readonly: { email: true },
@@ -142,6 +126,23 @@ export function BuyButton({
       >
         <Icon.check className="h-4 w-4" /> Open in your library
       </Link>
+    );
+  }
+
+  if (unavailable) {
+    return (
+      <div className="space-y-3">
+        <span
+          className={btn(
+            "outline",
+            "lg",
+            "pointer-events-none w-full opacity-60",
+          )}
+        >
+          <Icon.lock className="h-4 w-4" /> {isFree ? "Free" : priceText}
+        </span>
+        <p className="text-center text-[13px] text-mute">{unavailable}</p>
+      </div>
     );
   }
 

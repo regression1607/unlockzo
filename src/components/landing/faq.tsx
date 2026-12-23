@@ -17,7 +17,7 @@ const FAQ = [
   },
   {
     q: "How and when do I get paid?",
-    a: "Buyers pay through Razorpay (UPI, cards, netbanking, wallets). Your share settles to your bank account after a short hold that covers refunds — you can see every unlock and rupee on your dashboard.",
+    a: "You connect your own Razorpay account, so buyers pay you directly (UPI, cards, netbanking, wallets) and the money settles to your bank on Razorpay's normal schedule. Unlockzo takes 0% commission — you just pay a small monthly plan, starting free.",
   },
   {
     q: "Can a buyer just share my link with friends?",

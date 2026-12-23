@@ -27,8 +27,10 @@ export const env = {
   R2_BUCKET_NAME: read("R2_BUCKET_NAME"),
   RESEND_API_KEY: read("RESEND_API_KEY"),
   EMAIL_FROM: read("EMAIL_FROM") ?? "Unlockzo <onboarding@resend.dev>",
-  PLATFORM_FEE_PERCENT: Number(read("PLATFORM_FEE_PERCENT") ?? 10),
-  PAYOUT_HOLD_DAYS: Number(read("PAYOUT_HOLD_DAYS") ?? 7),
+  /** Encrypts creators' payment-gateway secrets at rest. Any long random string. */
+  ENCRYPTION_KEY: read("ENCRYPTION_KEY"),
+  /** Where Custom-plan requests are emailed. */
+  SALES_EMAIL: read("SALES_EMAIL"),
   // Email + password sign-in for local testing only. Never enabled in production.
   DEV_LOGIN: read("DEV_LOGIN") === "true" && NODE_ENV !== "production",
 };
@@ -36,7 +38,10 @@ export const env = {
 export const features = {
   google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
   devLogin: env.DEV_LOGIN,
-  payments: Boolean(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET),
+  /** Unlockzo's own Razorpay account — used only to bill creators' subscriptions. */
+  billing: Boolean(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET),
+  /** Creators can connect their own gateway. */
+  connect: Boolean(env.ENCRYPTION_KEY),
   email: Boolean(read("RESEND_API_KEY")),
   uploads: Boolean(
     env.R2_ACCOUNT_ID &&

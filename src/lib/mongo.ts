@@ -57,10 +57,67 @@ export type ProfileDoc = {
   links: SocialLinks;
   tone: ToneId;
   image: string | null;
-  /** Razorpay Route linked account (acc_...) — set once payout KYC is done. */
-  razorpayAccountId: string | null;
+  billing?: Billing;
+  /** Usage emails already sent this period, e.g. { period: "2027-01-23", sent: ["downloads80"] }. */
+  usageAlerts?: { period: string; sent: string[] };
   createdAt: Date;
   updatedAt: Date;
+};
+
+export type PlanId = "free" | "basic" | "pro" | "studio";
+export type BillingInterval = "month" | "year";
+export type BillingCurrency = "INR" | "USD";
+
+/** The creator's Unlockzo subscription, mirrored from Razorpay Subscriptions on the platform account. */
+export type Billing = {
+  plan: Exclude<PlanId, "free">;
+  interval: BillingInterval;
+  currency: BillingCurrency;
+  subscriptionId: string;
+  status: string;
+  currentStart: Date | null;
+  currentEnd: Date | null;
+  cancelAtPeriodEnd: boolean;
+  updatedAt: Date;
+};
+
+export type SubscriptionDoc = {
+  _id: string; // Razorpay subscription id
+  userId: string;
+  plan: Exclude<PlanId, "free">;
+  interval: BillingInterval;
+  currency: BillingCurrency;
+  status: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+/** A creator's own payment gateway. Buyers pay the creator directly; Unlockzo never holds the money. */
+export type ConnectionDoc = {
+  _id?: ObjectId;
+  userId: string;
+  provider: "razorpay";
+  mode: "test" | "live";
+  keyId: string;
+  secretEnc: string;
+  /** Optional webhook the creator can add in their own dashboard, so closed tabs still unlock. */
+  webhookSecretEnc: string;
+  status: "active" | "error";
+  lastError: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type LeadDoc = {
+  _id?: ObjectId;
+  name: string;
+  email: string;
+  phone: string;
+  company: string;
+  volume: string;
+  needs: string[];
+  message: string;
+  createdAt: Date;
 };
 
 export type Delivery =
@@ -98,6 +155,8 @@ export type OrderDoc = {
   amountPaise: number;
   feePaise: number;
   creatorPaise: number;
+  /** Creator's gateway the buyer paid through (null for free drops). */
+  connectionId?: ObjectId | null;
   status: "created" | "paid";
   razorpayOrderId: string | null;
   razorpayPaymentId: string | null;
@@ -127,6 +186,13 @@ function ensureIndexes() {
       },
     ),
     db
+      .collection("orders")
+      .createIndex({ creatorId: 1, status: 1, paidAt: -1 }),
+    db
+      .collection("connections")
+      .createIndex({ userId: 1, provider: 1 }, { unique: true }),
+    db.collection("subscriptions").createIndex({ userId: 1, createdAt: -1 }),
+    db
       .collection("rate_limits")
       .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     db.collection("orders").createIndex(
@@ -154,6 +220,12 @@ export async function collections() {
     profiles: db.collection<ProfileDoc>("profiles") as Collection<ProfileDoc>,
     posts: db.collection<PostDoc>("posts") as Collection<PostDoc>,
     orders: db.collection<OrderDoc>("orders") as Collection<OrderDoc>,
+    connections: db.collection<ConnectionDoc>("connections"),
+    subscriptions: db.collection<SubscriptionDoc>("subscriptions"),
+    billingPlans: db.collection<{ _id: string; razorpayPlanId: string }>(
+      "billing_plans",
+    ),
+    leads: db.collection<LeadDoc>("leads"),
     rateLimits: db.collection<{ _id: string; count: number; expiresAt: Date }>(
       "rate_limits",
     ),

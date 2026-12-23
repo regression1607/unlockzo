@@ -5,8 +5,9 @@ import { env, features } from "@/lib/env";
 
 let client: Razorpay | null = null;
 
+/** Unlockzo's own Razorpay account, used only to bill creators' subscriptions. */
 export function razorpay() {
-  if (!features.payments) throw new Error("Payments are not configured");
+  if (!features.billing) throw new Error("Billing is not configured");
   client ??= new Razorpay({
     key_id: env.RAZORPAY_KEY_ID!,
     key_secret: env.RAZORPAY_KEY_SECRET!,
@@ -20,23 +21,28 @@ function safeEqualHex(expected: string, received: string) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** Signature returned to the browser by Checkout after a successful payment. */
-export function verifyPaymentSignature(
-  orderId: string,
-  paymentId: string,
-  signature: string,
-) {
-  const expected = createHmac("sha256", env.RAZORPAY_KEY_SECRET!)
-    .update(`${orderId}|${paymentId}`)
-    .digest("hex");
-  return safeEqualHex(expected, signature);
+export function hmacEquals(secret: string, payload: string, signature: string) {
+  return safeEqualHex(
+    createHmac("sha256", secret).update(payload).digest("hex"),
+    signature,
+  );
 }
 
-/** `X-Razorpay-Signature` header on webhooks, computed over the raw body. */
+/** Checkout signature for a subscription's authorisation payment (platform account). */
+export function verifySubscriptionSignature(
+  paymentId: string,
+  subscriptionId: string,
+  signature: string,
+) {
+  return hmacEquals(
+    env.RAZORPAY_KEY_SECRET!,
+    `${paymentId}|${subscriptionId}`,
+    signature,
+  );
+}
+
+/** `X-Razorpay-Signature` on the platform webhook, computed over the raw body. */
 export function verifyWebhookSignature(rawBody: string, signature: string) {
   if (!env.RAZORPAY_WEBHOOK_SECRET) return false;
-  const expected = createHmac("sha256", env.RAZORPAY_WEBHOOK_SECRET)
-    .update(rawBody)
-    .digest("hex");
-  return safeEqualHex(expected, signature);
+  return hmacEquals(env.RAZORPAY_WEBHOOK_SECRET, rawBody, signature);
 }

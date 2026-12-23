@@ -9,7 +9,7 @@ import { Arrow, btn, cn } from "@/components/ui/button";
 const LINKS = [
   { href: "/#how", label: "How it works" },
   { href: "/#where", label: "Where it lives" },
-  { href: "/#pricing", label: "Pricing" },
+  { href: "/pricing", label: "Pricing" },
   { href: "/#faq", label: "FAQ" },
 ];
 

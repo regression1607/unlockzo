@@ -27,7 +27,14 @@ export function PostActions({
         type="button"
         disabled={pending}
         onClick={() =>
-          start(() => setPostStatus(id, status === "live" ? "hidden" : "live"))
+          start(async () => {
+            setMessage("");
+            const res = await setPostStatus(
+              id,
+              status === "live" ? "hidden" : "live",
+            );
+            if (res.message) setMessage(res.message);
+          })
         }
         className={btn("outline", "sm")}
       >

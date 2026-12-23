@@ -2,6 +2,7 @@ import { PageSkeleton } from "@/components/app/app-header";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { PostForm } from "@/components/app/post-form";
+import { entitlement } from "@/lib/billing";
 import { features } from "@/lib/env";
 import { collections } from "@/lib/mongo";
 import { requireProfile } from "@/lib/session";
@@ -18,6 +19,7 @@ export default function NewPostPage() {
 
 async function NewPostPageContent() {
   const { profile } = await requireProfile("/dashboard/new");
+  const { plan } = entitlement(profile);
   const { posts } = await collections();
   const count = await posts.countDocuments({ creatorId: profile.userId });
 
@@ -32,6 +34,8 @@ async function NewPostPageContent() {
           handle={profile.handle}
           nextSerial={count + 1}
           uploadsEnabled={features.uploads}
+          maxFileBytes={plan.maxFileBytes}
+          planName={plan.name}
           defaults={{
             title: "",
             description: "",

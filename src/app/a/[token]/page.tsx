@@ -11,6 +11,7 @@ import { Ticket } from "@/components/ticket";
 import { Arrow, btn } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 import { Reveal, Words } from "@/components/ui/motion";
+import { entitlement } from "@/lib/billing";
 import { getOrderByToken, toPublicPost } from "@/lib/data";
 import { features } from "@/lib/env";
 import { formatLabel, priceLabel, serial, shortDate } from "@/lib/format";
@@ -160,7 +161,7 @@ async function AccessPageContent(props: PageProps<"/a/[token]">) {
           </div>
         </Reveal>
       </main>
-      <PublicFooter />
+      <PublicFooter badge={!entitlement(creator).plan.features.removeBadge} />
     </>
   );
 }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { sendRecoveryEmail } from "@/lib/email";
 import { features } from "@/lib/env";
+import { reconcilePendingOrders } from "@/lib/gateway";
 import { collections } from "@/lib/mongo";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 
@@ -28,6 +29,7 @@ export async function POST(request: Request) {
       { status: 429 },
     );
 
+  await reconcilePendingOrders(email);
   const { orders, posts, profiles } = await collections();
   const paid = await orders
     .find({ buyerEmail: email, status: "paid" })

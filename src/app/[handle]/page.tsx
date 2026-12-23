@@ -20,6 +20,7 @@ import {
 import { formatLabel, priceLabel, serial } from "@/lib/format";
 import { Pagination, pageHref } from "@/components/pagination";
 import { PAGE_SIZE } from "@/lib/constants";
+import { entitlement } from "@/lib/billing";
 
 const clean = (raw: string) =>
   decodeURIComponent(raw).replace(/^@/, "").toLowerCase();
@@ -142,7 +143,7 @@ async function CreatorPageContent(props: PageProps<"/[handle]">) {
           />
         </div>
       </main>
-      <PublicFooter />
+      <PublicFooter badge={!entitlement(doc).plan.features.removeBadge} />
     </>
   );
 }

@@ -16,7 +16,10 @@ import {
   parsePage,
   toPublicPost,
 } from "@/lib/data";
-import { env, features } from "@/lib/env";
+import { UsageStrip } from "@/components/app/usage-meters";
+import { entitlement, usageFor } from "@/lib/billing";
+import { env } from "@/lib/env";
+import { getConnection } from "@/lib/gateway";
 import { formatLabel, priceLabel, rupees, serial } from "@/lib/format";
 import { requireProfile } from "@/lib/session";
 
@@ -41,6 +44,11 @@ async function DashboardPageContent(props: PageProps<"/dashboard">) {
     creatorTotals(profile.userId),
   ]);
   const posts = list.items.map(toPublicPost);
+  const ent = entitlement(profile);
+  const [usage, conn] = await Promise.all([
+    usageFor(profile.userId, ent),
+    getConnection(profile.userId),
+  ]);
   const shareBase = `${env.SITE_URL.replace(/\/$/, "")}/${profile.handle}`;
 
   const freshDoc =
@@ -83,16 +91,27 @@ async function DashboardPageContent(props: PageProps<"/dashboard">) {
         </Reveal>
       )}
 
-      {!features.payments && (
-        <p className="mt-8 rounded-2xl border border-dashed border-ink/25 px-5 py-4 text-[14px] text-ink/70">
-          Paid checkout is off until Razorpay keys are added. Free drops work
-          right now.
-        </p>
+      {!conn && (
+        <Link
+          href="/dashboard/payments"
+          className="group mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-ink px-5 py-4 text-paper transition-colors hover:bg-ink-2"
+        >
+          <span className="text-[15px]">
+            <b className="font-medium">Connect Razorpay to sell paid drops.</b>{" "}
+            <span className="text-paper/65">
+              Buyers pay you directly — 0% commission. Free drops work already.
+            </span>
+          </span>
+          <span className={btn("paper", "sm")}>
+            Connect <Arrow />
+          </span>
+        </Link>
       )}
+      <UsageStrip ent={ent} usage={usage} />
 
       <dl className="mt-12 grid grid-cols-2 gap-px overflow-hidden rounded-[22px] bg-ink/10 lg:grid-cols-4">
         {[
-          ["Earned", rupees(totals.earnings), "after platform fee"],
+          ["Earned", rupees(totals.earnings), "0% commission"],
           ["Unlocks", totals.unlocks.toLocaleString("en-IN"), "all time"],
           ["Page views", totals.views.toLocaleString("en-IN"), "across drops"],
           ["Live drops", String(totals.live), `of ${totals.total}`],

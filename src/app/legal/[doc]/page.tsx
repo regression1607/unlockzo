@@ -24,7 +24,7 @@ const DOCS: Record<string, { title: string; sections: [string, string][] }> = {
       ],
       [
         "Payments and fees",
-        "Buyers pay through Razorpay. Unlockzo keeps a platform fee (shown on the pricing page) and the rest is settled to the creator after a holding period that covers refunds and disputes. Creators are responsible for their own taxes.",
+        "Creators connect their own payment gateway (such as Razorpay). Buyers pay the creator directly; Unlockzo does not collect, hold or take a commission on sales. The creator is the seller of record and is responsible for refunds, invoices and their own taxes. Creators pay Unlockzo a subscription for their plan, billed in advance each month or year; plans can be cancelled any time and stay active until the end of the paid period. Plan limits (paid drops, downloads, file size, storage) are shown on the pricing page.",
       ],
       [
         "Delivery",
@@ -45,7 +45,7 @@ const DOCS: Record<string, { title: string; sections: [string, string][] }> = {
       ],
       [
         "What we don't collect",
-        "Card, UPI and bank details are handled by Razorpay. We never see or store them.",
+        "Card, UPI and bank details are handled by the payment gateway (Razorpay). We never see or store them. When a creator connects their gateway, we store their API key secret encrypted, only to create orders on their account.",
       ],
       [
         "How it's used",
@@ -69,8 +69,12 @@ const DOCS: Record<string, { title: string; sections: [string, string][] }> = {
         "Because drops are delivered instantly, purchases are generally final once unlocked.",
       ],
       [
-        "When we refund",
-        "If a drop's link is dead, the file is not what the listing described, or you were charged twice, write to us within 7 days of purchase. If the creator can't fix it, we refund you in full to the original payment method.",
+        "Refunds for drops",
+        "You pay the creator directly, so refunds are issued by the creator from their payment account. If a drop's link is dead, the file isn't what the listing described, or you were charged twice, contact the creator, or write to us within 7 days and we'll follow up with them and can disable a drop that doesn't deliver.",
+      ],
+      [
+        "Unlockzo plans",
+        "Creators can cancel a plan any time; it stays active until the end of the period already paid for. Subscription payments are non-refundable except where required by law or when we charged you in error.",
       ],
       [
         "How long it takes",

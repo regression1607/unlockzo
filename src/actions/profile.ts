@@ -63,7 +63,6 @@ export async function saveProfile(
         },
         $setOnInsert: {
           userId: session.user.id,
-          razorpayAccountId: null,
           createdAt: now,
         },
       },

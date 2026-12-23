@@ -13,7 +13,12 @@ const esc = (s: string) =>
 export const accessUrl = (token: string) =>
   `${env.SITE_URL.replace(/\/$/, "")}/a/${token}`;
 
-async function send(to: string, subject: string, html: string) {
+async function send(
+  to: string,
+  subject: string,
+  html: string,
+  replyTo?: string,
+) {
   if (!features.email) return false;
   try {
     const res = await fetch("https://api.resend.com/emails", {
@@ -22,7 +27,13 @@ async function send(to: string, subject: string, html: string) {
         Authorization: `Bearer ${env.RESEND_API_KEY}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ from: env.EMAIL_FROM, to: [to], subject, html }),
+      body: JSON.stringify({
+        from: env.EMAIL_FROM,
+        to: [to],
+        subject,
+        html,
+        ...(replyTo ? { reply_to: replyTo } : {}),
+      }),
     });
     if (!res.ok)
       console.error("[email] send failed", res.status, await res.text());
@@ -75,5 +86,76 @@ export function sendRecoveryEmail(input: {
     "Your Unlockzo purchases",
     shell(`<h1 style="font-family:Georgia,serif;font-weight:400;font-size:34px;line-height:1.1;margin:32px 0 12px">Everything you've unlocked.</h1>
 <ul style="padding-left:18px;margin:24px 0">${list}</ul>`),
+  );
+}
+
+const site = () => env.SITE_URL.replace(/\/$/, "");
+
+export function sendUsageEmail(input: {
+  to: string;
+  name: string;
+  plan: string;
+  label: string;
+  pct: 80 | 100;
+}) {
+  const full = input.pct === 100;
+  return send(
+    input.to,
+    full
+      ? `You've reached your ${input.label} limit`
+      : `You've used 80% of your ${input.label}`,
+    shell(`<h1 style="font-family:Georgia,serif;font-weight:400;font-size:32px;line-height:1.1;margin:32px 0 12px">${full ? "You've hit your limit." : "Heads up — 80% used."}</h1>
+<p style="font-size:16px;line-height:1.6;color:#3a372f">Hi ${esc(input.name)}, you've used ${input.pct}% of your ${esc(input.label)} on the ${esc(input.plan)} plan.${
+      full
+        ? " New unlocks are paused until you upgrade or your period resets. Buyers who already unlocked keep their access."
+        : ""
+    }</p>
+<p style="margin:28px 0">${button(`${site()}/dashboard/plan`, "See usage & upgrade")}</p>`),
+  );
+}
+
+export async function sendLeadEmails(input: {
+  salesTo: string | undefined;
+  lead: {
+    name: string;
+    email: string;
+    phone: string;
+    company: string;
+    volume: string;
+    needs: string[];
+    message: string;
+  };
+}) {
+  const l = input.lead;
+  const rows = [
+    ["Name", l.name],
+    ["Email", l.email],
+    ["Phone", l.phone || "—"],
+    ["Company / channel", l.company || "—"],
+    ["Expected volume", l.volume || "—"],
+    ["Needs", l.needs.join(", ") || "—"],
+  ]
+    .map(
+      ([k, v]) =>
+        `<tr><td style="padding:6px 16px 6px 0;color:#6f695c">${esc(k)}</td><td style="padding:6px 0">${esc(v)}</td></tr>`,
+    )
+    .join("");
+  if (input.salesTo) {
+    await send(
+      input.salesTo,
+      `Custom plan request — ${l.name}${l.company ? ` (${l.company})` : ""}`,
+      shell(`<h1 style="font-family:Georgia,serif;font-weight:400;font-size:30px;margin:32px 0 12px">New Custom plan request</h1>
+<table style="font-size:15px;border-collapse:collapse">${rows}</table>
+<p style="font-size:15px;line-height:1.6;white-space:pre-line;margin-top:20px">${esc(l.message || "(no message)")}</p>
+<p style="font-size:13px;color:#6f695c">Reply to this email to answer ${esc(l.name)} directly.</p>`),
+      l.email,
+    );
+  }
+  await send(
+    l.email,
+    "We got your request — Unlockzo",
+    shell(`<h1 style="font-family:Georgia,serif;font-weight:400;font-size:32px;margin:32px 0 12px">Thanks, ${esc(l.name.split(" ")[0] ?? l.name)}.</h1>
+<p style="font-size:16px;line-height:1.6;color:#3a372f">We've received your Custom plan request and will get back to you within 24 hours.</p>`),
+    input.salesTo,
   );
 }

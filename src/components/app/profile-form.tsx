@@ -176,7 +176,7 @@ export function ProfileForm({
 
         <section className="space-y-7">
           <SectionTitle n="02" title="Contact">
-            Used for payouts and account recovery. Hidden from your card unless
+            Used for account recovery and billing. Hidden from your card unless
             you choose to show it.
           </SectionTitle>
           <Field label="Mobile number" error={errors.phone}>

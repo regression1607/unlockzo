@@ -22,6 +22,8 @@ import {
 import { fileSize, formatLabel, priceLabel, serial } from "@/lib/format";
 import { collections } from "@/lib/mongo";
 import { getSession } from "@/lib/session";
+import { canUnlock, entitlement } from "@/lib/billing";
+import { getConnection } from "@/lib/gateway";
 
 const clean = (raw: string) =>
   decodeURIComponent(raw).replace(/^@/, "").toLowerCase();
@@ -62,6 +64,16 @@ async function PostPageContent(props: PageProps<"/[handle]/[slug]">) {
   if (doc.status !== "live" && !isOwner) notFound();
 
   const unlocked = session ? await hasAccess(session.user, doc) : false;
+  const isPaid = doc.pricePaise > 0;
+  const [allowed, conn] = await Promise.all([
+    unlocked || isOwner ? true : canUnlock(doc.creatorId, doc._id!, isPaid),
+    isPaid && !unlocked && !isOwner ? getConnection(doc.creatorId) : null,
+  ]);
+  const unavailable = !allowed
+    ? "Temporarily unavailable — check back soon."
+    : isPaid && !unlocked && !isOwner && conn?.status !== "active"
+      ? "The creator hasn't switched on payments yet."
+      : undefined;
   const post = toPublicPost(doc);
   const path = `/${profile.handle}/${post.slug}`;
   const more = (await morePosts(doc, 2)).map(toPublicPost);
@@ -212,6 +224,7 @@ async function PostPageContent(props: PageProps<"/[handle]/[slug]">) {
                     }
                     loginHref={`/login?next=${encodeURIComponent(path)}`}
                     editHref={`/dashboard/posts/${post.id}`}
+                    unavailable={unavailable}
                   />
                 </div>
               </Reveal>
@@ -255,7 +268,7 @@ async function PostPageContent(props: PageProps<"/[handle]/[slug]">) {
           </section>
         )}
       </main>
-      <PublicFooter />
+      <PublicFooter badge={!entitlement(profile).plan.features.removeBadge} />
     </>
   );
 }

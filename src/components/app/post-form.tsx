@@ -16,12 +16,12 @@ import { Icon } from "@/components/ui/icons";
 import {
   ALLOWED_UPLOADS,
   CATEGORIES,
-  MAX_UPLOAD_BYTES,
   TONES,
   TONE_IDS,
   UPLOAD_ACCEPT,
 } from "@/lib/constants";
 import { fileExt, fileSize, hostLabel, priceLabel, serial } from "@/lib/format";
+import Link from "next/link";
 
 export type PostDefaults = {
   title: string;
@@ -47,12 +47,17 @@ export function PostForm({
   handle,
   nextSerial,
   uploadsEnabled,
+  maxFileBytes,
+  planName,
 }: {
   postId?: string;
   defaults: PostDefaults;
   handle: string;
   nextSerial: number;
   uploadsEnabled: boolean;
+  /** 0 on plans without uploads. */
+  maxFileBytes: number;
+  planName: string;
 }) {
   const action = postId ? updatePost.bind(null, postId) : createPost;
   const [state, formAction, pending] = useActionState<PostFormState, FormData>(
@@ -73,10 +78,10 @@ export function PostForm({
       setUpload({ state: "error", message: "That file type isn't supported." });
       return;
     }
-    if (file.size > MAX_UPLOAD_BYTES) {
+    if (file.size > maxFileBytes) {
       setUpload({
         state: "error",
-        message: `That's ${fileSize(file.size)} — the limit is 10 MB. Share a link instead.`,
+        message: `That's ${fileSize(file.size)} — ${planName} allows up to ${fileSize(maxFileBytes)}. Share a link or upgrade.`,
       });
       return;
     }
@@ -276,7 +281,11 @@ export function PostForm({
                 ) : (
                   <Icon.upload className="h-4 w-4" />
                 )}
-                {kind === "link" ? "Paste a link" : "Upload ≤ 10 MB"}
+                {kind === "link"
+                  ? "Paste a link"
+                  : maxFileBytes
+                    ? `Upload ≤ ${fileSize(maxFileBytes)}`
+                    : "Upload"}
               </button>
             ))}
           </div>
@@ -323,6 +332,17 @@ export function PostForm({
                   <p className="rounded-2xl border border-dashed border-ink/25 p-6 text-[14px] text-ink/70">
                     Uploads switch on once Cloudflare R2 is connected. Until
                     then, paste a link.
+                  </p>
+                ) : maxFileBytes === 0 ? (
+                  <p className="rounded-2xl border border-dashed border-ink/25 p-6 text-[14px] text-ink/70">
+                    File uploads start on the Basic plan.{" "}
+                    <Link
+                      href="/dashboard/plan"
+                      className="text-ink underline underline-offset-4"
+                    >
+                      See plans
+                    </Link>{" "}
+                    — or paste a link for now.
                   </p>
                 ) : (
                   <div
@@ -394,7 +414,8 @@ export function PostForm({
                           Drop a file, or click to choose
                         </span>
                         <span className="text-[13px] text-mute">
-                          PDF, DOCX, PPTX, XLSX, ZIP, EPUB, images · up to 10 MB
+                          PDF, DOCX, PPTX, XLSX, ZIP, EPUB, images · up to{" "}
+                          {fileSize(maxFileBytes)} on {planName}
                         </span>
                       </button>
                     )}
