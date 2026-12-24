@@ -1,7 +1,13 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { COMPETITORS } from "@/content/alternatives";
-import { POSTS } from "@/content/blog";
+import {
+  BLOG_CATEGORIES,
+  listingPath,
+  pageCount,
+  POSTS,
+  postsIn,
+} from "@/content/blog";
 import { collections } from "@/lib/mongo";
 import { absoluteUrl } from "@/lib/seo";
 
@@ -25,6 +31,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.7,
     },
+    // Every listing page (all posts and each category), so deep posts stay reachable.
+    ...[undefined, ...BLOG_CATEGORIES].flatMap((c) =>
+      Array.from(
+        { length: pageCount(postsIn(c?.name).length) },
+        (_, i) => i + 1,
+      )
+        .filter((n) => c || n > 1)
+        .map((n) => ({
+          url: absoluteUrl(listingPath(n, c?.slug)),
+          lastModified: latestPost,
+          changeFrequency: "weekly" as const,
+          priority: n === 1 ? 0.6 : 0.4,
+        })),
+    ),
     ...POSTS.map((p) => ({
       url: absoluteUrl(`/blog/${p.slug}`),
       lastModified: p.updated ?? p.date,

@@ -7,6 +7,12 @@ import { useState, useSyncExternalStore } from "react";
 import { Arrow, btn, cn } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 import { loadCheckout } from "@/lib/checkout-client";
+import {
+  COUNTRIES,
+  countryStore,
+  currencyForCountry,
+  flag,
+} from "@/lib/country";
 import type { BillingCurrency, BillingInterval, PlanId } from "@/lib/mongo";
 import {
   bytes,
@@ -25,21 +31,71 @@ type Current = {
   cancelAtPeriodEnd: boolean;
 };
 
-const noop = () => () => {};
-const detectCurrency = (): BillingCurrency => {
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  return tz === "Asia/Kolkata" || tz === "Asia/Calcutta" ? "INR" : "USD";
-};
-
-/** India → INR, everywhere else → USD (detected on the client; INR during SSR). */
-function useDefaultCurrency(initial?: BillingCurrency) {
-  const detected = useSyncExternalStore(
-    noop,
-    detectCurrency,
-    () => "INR" as BillingCurrency,
+/**
+ * Country decides the billing currency: India → INR, everywhere else → USD. Detected from the
+ * browser (INR during SSR), remembered once the visitor picks one.
+ */
+function useCountry() {
+  const country = useSyncExternalStore(
+    countryStore.subscribe,
+    countryStore.get,
+    () => "IN",
   );
-  const [chosen, setChosen] = useState<BillingCurrency | null>(initial ?? null);
-  return [chosen ?? detected, setChosen] as const;
+  return [country, countryStore.set] as const;
+}
+
+function CountrySelect({
+  value,
+  onChange,
+  id,
+}: {
+  value: string;
+  onChange: (code: string) => void;
+  id: string;
+}) {
+  const currency = currencyForCountry(value);
+  return (
+    <label
+      htmlFor={id}
+      className="relative inline-flex h-10 items-center gap-2 rounded-full bg-ink/[0.06] pr-9 pl-4 text-[13px] transition-colors focus-within:ring-2 focus-within:ring-ink/20 hover:bg-ink/[0.09]"
+    >
+      <span aria-hidden className="text-[15px] leading-none">
+        {flag(value)}
+      </span>
+      <span className="sr-only">Country or region</span>
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="absolute inset-0 cursor-pointer appearance-none opacity-0"
+      >
+        {COUNTRIES.map((c) => (
+          <option key={c.code} value={c.code}>
+            {c.name} —{" "}
+            {currencyForCountry(c.code) === "INR" ? "₹ INR" : "$ USD"}
+          </option>
+        ))}
+      </select>
+      <span className="text-ink">
+        {COUNTRIES.find((c) => c.code === value)?.name ?? "Other country"}
+      </span>
+      <span className="text-mute">
+        · {currency === "INR" ? "₹ INR" : "$ USD"}
+      </span>
+      <svg
+        aria-hidden
+        viewBox="0 0 12 12"
+        className="pointer-events-none absolute right-4 h-3 w-3 text-ink/50"
+      >
+        <path
+          d="M2.5 4.5 6 8l3.5-3.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        />
+      </svg>
+    </label>
+  );
 }
 
 function Toggle<T extends string>({
@@ -90,9 +146,12 @@ export function PlansGrid({
   initialCurrency?: BillingCurrency;
   billingEnabled?: boolean;
 }) {
-  const [currency, setCurrency] = useDefaultCurrency(
+  const [country, setCountry] = useCountry();
+  // A currency passed in (e.g. returning to checkout) wins until the visitor picks a country.
+  const [override, setOverride] = useState<BillingCurrency | undefined>(
     initialCurrency ?? current?.currency ?? undefined,
   );
+  const currency = override ?? currencyForCountry(country);
   const [interval, setInterval] = useState<BillingInterval>(
     current?.interval ?? "month",
   );
@@ -116,16 +175,29 @@ export function PlansGrid({
             },
           ]}
         />
-        <Toggle
-          id={`${mode}-currency`}
-          value={currency}
-          onChange={setCurrency}
-          options={[
-            { value: "INR", label: "₹ INR" },
-            { value: "USD", label: "$ USD" },
-          ]}
+        <CountrySelect
+          id={`${mode}-country`}
+          value={
+            override
+              ? override === "INR"
+                ? "IN"
+                : country === "IN"
+                  ? "ZZ"
+                  : country
+              : country
+          }
+          onChange={(code) => {
+            setOverride(undefined);
+            setCountry(code);
+          }}
         />
       </div>
+      {currency === "USD" && (
+        <p className="mt-3 text-[13px] text-mute">
+          Outside India, plans are billed in US dollars — your bank converts to
+          your local currency.
+        </p>
+      )}
 
       <div className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
         {PLAN_ORDER.map((id) => (
