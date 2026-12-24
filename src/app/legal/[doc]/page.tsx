@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ContactForm } from "@/components/contact-form";
 import { PublicFooter, PublicHeader } from "@/components/site/public-header";
-
-const CONTACT = "support@unlockzo.in";
+import { SUPPORT_EMAIL as CONTACT } from "@/lib/contact";
 const UPDATED = "21 December 2026";
 
 const DOCS: Record<string, { title: string; sections: [string, string][] }> = {
@@ -153,12 +153,45 @@ async function LegalDoc({
             <div>
               <h2 className="text-[19px] font-medium">{heading}</h2>
               <p className="mt-2 text-[16px] leading-relaxed text-ink/70">
-                {body}
+                {withEmailLinks(body)}
               </p>
             </div>
           </section>
         ))}
       </div>
+      {doc === "contact" && (
+        <section className="mt-20 border-t border-ink/10 pt-12">
+          <h2 className="font-serif-tight text-[clamp(36px,5vw,52px)]">
+            Write to <span className="italic text-ember">us.</span>
+          </h2>
+          <p className="mt-3 mb-10 max-w-[52ch] text-[16px] leading-relaxed text-ink/65">
+            Fill this in and we&apos;ll open Gmail with your message ready to
+            send — or email{" "}
+            <a href={`mailto:${CONTACT}`} className="underline-draw text-ink">
+              {CONTACT}
+            </a>{" "}
+            directly.
+          </p>
+          <ContactForm />
+        </section>
+      )}
     </>
+  );
+}
+
+function withEmailLinks(text: string) {
+  return text.split(CONTACT).flatMap((part, i) =>
+    i === 0
+      ? [part]
+      : [
+          <a
+            key={i}
+            href={`mailto:${CONTACT}`}
+            className="underline-draw text-ink"
+          >
+            {CONTACT}
+          </a>,
+          part,
+        ],
   );
 }

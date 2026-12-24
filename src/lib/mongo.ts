@@ -108,18 +108,6 @@ export type ConnectionDoc = {
   updatedAt: Date;
 };
 
-export type LeadDoc = {
-  _id?: ObjectId;
-  name: string;
-  email: string;
-  phone: string;
-  company: string;
-  volume: string;
-  needs: string[];
-  message: string;
-  createdAt: Date;
-};
-
 export type Delivery =
   | { kind: "link"; url: string }
   | { kind: "file"; key: string; name: string; size: number; mime: string };
@@ -225,7 +213,6 @@ export async function collections() {
     billingPlans: db.collection<{ _id: string; razorpayPlanId: string }>(
       "billing_plans",
     ),
-    leads: db.collection<LeadDoc>("leads"),
     rateLimits: db.collection<{ _id: string; count: number; expiresAt: Date }>(
       "rate_limits",
     ),

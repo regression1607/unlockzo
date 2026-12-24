@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Mark } from "@/components/site/logo";
+import { SUPPORT_EMAIL } from "@/lib/contact";
 
 const COLUMNS = [
   {
@@ -31,6 +32,12 @@ export function SiteFooter() {
             A small, honest way to get paid for the notes, files and know-how
             you already share.
           </p>
+          <a
+            href={`mailto:${SUPPORT_EMAIL}`}
+            className="underline-draw mt-6 inline-block font-mono text-[14px] text-paper/80 hover:text-paper"
+          >
+            {SUPPORT_EMAIL}
+          </a>
         </div>
         {COLUMNS.map((col) => (
           <div key={col.title}>

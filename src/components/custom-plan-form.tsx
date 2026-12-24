@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { Arrow, btn, cn } from "@/components/ui/button";
+import { DraftReady, type Draft } from "@/components/draft-ready";
 import { Field, Input, Textarea } from "@/components/ui/field";
+import { composeLinks, detailLines } from "@/lib/contact";
 
 const NEEDS = [
   "More downloads",
@@ -16,61 +18,48 @@ const NEEDS = [
 
 export function CustomPlanForm() {
   const [needs, setNeeds] = useState<string[]>([]);
-  const [state, setState] = useState<"idle" | "busy" | "sent">("idle");
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [draft, setDraft] = useState<Draft | null>(null);
 
-  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    setState("busy");
-    setErrors({});
-    const res = await fetch("/api/leads", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: f.get("name"),
-        email: f.get("email"),
-        phone: f.get("phone"),
-        company: f.get("company"),
-        volume: f.get("volume"),
-        message: f.get("message"),
-        website: f.get("website"),
-        needs,
-      }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (res.ok) return setState("sent");
-    setErrors(data.errors ?? { form: data.error ?? "Something went wrong" });
-    setState("idle");
+    const get = (k: string) => String(f.get(k) ?? "");
+    const name = get("name").trim();
+    const text = [
+      "Hi Unlockzo team,",
+      "",
+      "I'd like a Custom plan. My details:",
+      "",
+      detailLines([
+        ["Name", name],
+        ["Email", get("email")],
+        ["Phone", get("phone")],
+        ["Company / channel", get("company")],
+        ["Expected downloads per month", get("volume")],
+        ["Needs", needs.join(", ")],
+      ]),
+      ...(get("message").trim() ? ["", get("message").trim()] : []),
+      "",
+      "Thanks,",
+      name,
+    ].join("\n");
+    const links = composeLinks(`Custom plan request — ${name}`, text);
+    // Opened synchronously inside the submit gesture so popup blockers allow it.
+    window.open(links.gmail, "_blank", "noopener,noreferrer");
+    setDraft({ ...links, text });
   };
 
-  if (state === "sent") {
-    return (
-      <div className="rounded-[22px] bg-moss p-8 text-paper">
-        <p className="font-serif text-[32px] leading-tight">
-          Thanks — we&apos;ve got it.
-        </p>
-        <p className="mt-2 text-[15px] text-paper/75">
-          We&apos;ll reply to your email within 24 hours.
-        </p>
-      </div>
-    );
+  if (draft) {
+    return <DraftReady draft={draft} onBack={() => setDraft(null)} />;
   }
 
   return (
     <form onSubmit={submit} className="space-y-7">
-      <input
-        name="website"
-        tabIndex={-1}
-        autoComplete="off"
-        className="hidden"
-        aria-hidden
-      />
       <div className="grid gap-7 sm:grid-cols-2">
-        <Field label="Your name" error={errors.name}>
+        <Field label="Your name">
           <Input name="name" required maxLength={80} autoComplete="name" />
         </Field>
-        <Field label="Email" error={errors.email}>
+        <Field label="Email">
           <Input
             name="email"
             type="email"
@@ -79,7 +68,7 @@ export function CustomPlanForm() {
             autoComplete="email"
           />
         </Field>
-        <Field label="Phone (optional)" error={errors.phone}>
+        <Field label="Phone (optional)">
           <Input
             name="phone"
             inputMode="tel"
@@ -87,11 +76,11 @@ export function CustomPlanForm() {
             autoComplete="tel"
           />
         </Field>
-        <Field label="Company / channel" error={errors.company}>
+        <Field label="Company / channel">
           <Input name="company" maxLength={120} />
         </Field>
       </div>
-      <Field label="Expected downloads per month" error={errors.volume}>
+      <Field label="Expected downloads per month">
         <Input name="volume" maxLength={60} placeholder="e.g. 50,000" />
       </Field>
       <div>
@@ -120,7 +109,7 @@ export function CustomPlanForm() {
           })}
         </div>
       </div>
-      <Field label="Anything else" error={errors.message}>
+      <Field label="Anything else">
         <Textarea
           name="message"
           maxLength={2000}
@@ -129,12 +118,12 @@ export function CustomPlanForm() {
         />
       </Field>
       <div className="flex flex-wrap items-center gap-4">
-        <button className={btn("primary", "lg")} disabled={state === "busy"}>
-          {state === "busy" ? "Sending…" : "Send request"} <Arrow />
+        <button className={btn("primary", "lg")}>
+          Send via Gmail <Arrow />
         </button>
-        {errors.form && (
-          <span className="text-[14px] text-ember-deep">{errors.form}</span>
-        )}
+        <span className="text-[13px] text-mute">
+          Opens Gmail with everything filled in — you just press Send.
+        </span>
       </div>
     </form>
   );

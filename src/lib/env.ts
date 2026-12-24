@@ -29,8 +29,6 @@ export const env = {
   EMAIL_FROM: read("EMAIL_FROM") ?? "Unlockzo <onboarding@resend.dev>",
   /** Encrypts creators' payment-gateway secrets at rest. Any long random string. */
   ENCRYPTION_KEY: read("ENCRYPTION_KEY"),
-  /** Where Custom-plan requests are emailed. */
-  SALES_EMAIL: read("SALES_EMAIL"),
   // Email + password sign-in for local testing only. Never enabled in production.
   DEV_LOGIN: read("DEV_LOGIN") === "true" && NODE_ENV !== "production",
 };

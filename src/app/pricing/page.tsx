@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CustomPlanForm } from "@/components/custom-plan-form";
+import { SUPPORT_EMAIL } from "@/lib/contact";
 import { PlansGrid } from "@/components/plans-grid";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
@@ -88,6 +89,15 @@ export default function PricingPage() {
               Academies, agencies and big channels get limits, seats and support
               shaped around them. Tell us what you need — we reply within 24
               hours.
+            </p>
+            <p className="mt-6 text-[14px] text-mute">
+              Prefer email? Write to{" "}
+              <a
+                href={`mailto:${SUPPORT_EMAIL}`}
+                className="underline-draw text-ink"
+              >
+                {SUPPORT_EMAIL}
+              </a>
             </p>
           </div>
           <CustomPlanForm />

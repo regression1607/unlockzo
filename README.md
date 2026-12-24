@@ -41,7 +41,7 @@ Browser ──► Next.js 16 (App Router, Cache Components) on Vercel
             ├─ /dashboard[/new|/posts/:id|/profile]   creator tools
             ├─ /dashboard/payments     creator connects their Razorpay (PayU, Cashfree: coming soon)
             ├─ /dashboard/plan         plan, every usage meter, change / cancel plan
-            ├─ /pricing                public plans + Custom request form
+            ├─ /pricing                public plans + Custom request form (opens the visitor's Gmail → support@)
             ├─ /library                everything a signed-in user has unlocked (incl. guest buys, same email)
             ├─ /a/:token, /a           a buyer's private access page · "Find my purchases" (email)
             ├─ /:handle                public creator card
@@ -54,7 +54,6 @@ Browser ──► Next.js 16 (App Router, Cache Components) on Vercel
                ├─ billing/subscribe    creator plan → Razorpay Subscription on Unlockzo's account
                ├─ billing/verify       confirms the subscription after Checkout
                ├─ webhooks/creator/:id optional per-creator webhook (their dashboard) → unlocks orders
-               ├─ leads                Custom-plan requests → DB + email to SALES_EMAIL
                ├─ webhooks/razorpay    Unlockzo's account: subscription.* events → creator's plan
                ├─ access/:postId       signed-in buyer → redirect to link, or 5-minute R2 download URL
                ├─ open/:token          same, for a guest's private access link
