@@ -18,6 +18,7 @@ export const metadata: Metadata = pageMetadata({
   description:
     "Unlockzo pricing: start free, then ₹59, ₹199 or ₹599 a month. 0% commission on every sale — buyers pay by UPI straight into your own Razorpay account.",
   path: "/pricing",
+  image: "/pricing/opengraph-image",
 });
 
 const QA = [

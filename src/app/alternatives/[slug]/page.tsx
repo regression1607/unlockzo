@@ -30,6 +30,7 @@ export async function generateMetadata(
     description: c.description,
     path: `/alternatives/${c.slug}`,
     keywords: c.keywords,
+    image: `/alternatives/${c.slug}/opengraph-image`,
   });
 }
 

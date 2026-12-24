@@ -14,6 +14,7 @@ export const metadata: Metadata = pageMetadata({
   title: TITLE,
   description: DESCRIPTION,
   path: "/alternatives",
+  image: "/alternatives/opengraph-image",
 });
 
 export default function AlternativesIndex() {

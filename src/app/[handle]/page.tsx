@@ -42,6 +42,9 @@ export async function generateMetadata(
     ).slice(0, 160),
     path: `/${profile.handle}`,
     type: "profile",
+    // Versioned so WhatsApp/LinkedIn re-fetch the card after the creator edits it.
+    image: `/${profile.handle}/opengraph-image?v=${profile.updatedAt.getTime().toString(36)}`,
+    imageAlt: `${profile.name} on Unlockzo`,
   });
 }
 

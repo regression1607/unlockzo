@@ -17,7 +17,12 @@ export default async function Image({
   const c = getCompetitor((await params).slug);
   return ogCard({
     eyebrow: "Compare",
-    title: c ? `The ${c.name} alternative for Indian creators` : "Unlockzo",
-    footer: "unlockzo.in/alternatives",
+    title: c ? `The ${c.name} alternative` : "Unlockzo",
+    accent: "for Indian creators.",
+    subtitle: c
+      ? `${c.name}: ${c.summary} Unlockzo: 0% commission, UPI.`
+      : undefined,
+    chips: ["0% commission", "UPI payouts"],
+    footer: `unlockzo.in/alternatives/${c?.slug ?? ""}`,
   });
 }

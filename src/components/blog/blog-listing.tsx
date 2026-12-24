@@ -48,6 +48,8 @@ export function listingMetadata(params: ListingParams): Metadata {
     title,
     description,
     path: listingPath(r.page, r.cat?.slug),
+    image: "/blog/opengraph-image",
+    imageAlt: "The Unlockzo blog — guides for Indian creators",
   });
   return {
     ...base,

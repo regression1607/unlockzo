@@ -34,6 +34,7 @@ export async function generateMetadata(
     path: `/blog/${post.slug}`,
     type: "article",
     keywords: post.keywords,
+    image: `/blog/${post.slug}/opengraph-image`,
   });
   return {
     ...base,

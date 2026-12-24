@@ -8,6 +8,9 @@ export const alt =
 export default function Image() {
   return ogCard({
     eyebrow: "For creators",
-    title: "Sell your notes, prompts and code with one link.",
+    title: "Sell your notes, prompts and code",
+    accent: "with one link.",
+    subtitle:
+      "Buyers pay by UPI straight into your own Razorpay. Free to start.",
   });
 }

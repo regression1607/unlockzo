@@ -125,6 +125,8 @@ export function pageMetadata({
   type = "website",
   keywords,
   absoluteTitle = false,
+  image = "/opengraph-image",
+  imageAlt,
 }: {
   title: string;
   description: string;
@@ -132,7 +134,22 @@ export function pageMetadata({
   type?: "website" | "article" | "profile";
   keywords?: string[];
   absoluteTitle?: boolean;
+  /**
+   * Share image URL (usually the route's own opengraph-image). Must be passed explicitly:
+   * a page's openGraph replaces the inherited one and also wins over image files.
+   */
+  image?: string;
+  imageAlt?: string;
 }) {
+  const images = [
+    {
+      url: image,
+      width: 1200,
+      height: 630,
+      alt: imageAlt ?? title,
+      type: "image/png",
+    },
+  ];
   return {
     title: absoluteTitle ? { absolute: title } : title,
     description,
@@ -145,7 +162,13 @@ export function pageMetadata({
       url: path,
       title,
       description,
+      images,
     },
-    twitter: { card: "summary_large_image" as const, title, description },
+    twitter: {
+      card: "summary_large_image" as const,
+      title,
+      description,
+      images,
+    },
   };
 }

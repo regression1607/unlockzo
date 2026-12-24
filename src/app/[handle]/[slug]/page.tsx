@@ -45,6 +45,9 @@ export async function generateMetadata(
     title: `${post.title} — ${profile.name}`,
     description,
     path: `/${profile.handle}/${post.slug}`,
+    // Versioned so WhatsApp/LinkedIn re-fetch the ticket after the drop is edited.
+    image: `/${profile.handle}/${post.slug}/opengraph-image?v=${post.updatedAt.getTime().toString(36)}`,
+    imageAlt: `${post.title} by ${profile.name}`,
   });
 }
 

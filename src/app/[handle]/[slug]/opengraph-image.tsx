@@ -1,9 +1,10 @@
-import { ImageResponse } from "next/og";
-import { categoryLabel, toneOf } from "@/lib/constants";
+import { categoryLabel } from "@/lib/constants";
 import { getPostByHandle } from "@/lib/data";
+import { ensureConnected } from "@/lib/mongo";
 import { priceLabel } from "@/lib/format";
+import { dropOg, ogCard, OG_SIZE } from "@/lib/og";
 
-export const size = { width: 1200, height: 630 };
+export const size = OG_SIZE;
 export const contentType = "image/png";
 export const alt = "A drop on Unlockzo";
 
@@ -14,113 +15,32 @@ export default async function Image({
   params: Promise<{ handle: string; slug: string }>;
 }) {
   const { handle, slug } = await params;
-  const found = await getPostByHandle(
-    decodeURIComponent(handle).replace(/^@/, ""),
-    slug,
-  );
-  const live = found && found.post.status === "live";
-  const title = live ? found.post.title : "Unlockzo";
-  const t = toneOf(live ? found.post.tone : "ink");
-
-  return new ImageResponse(
-    <div
-      style={{
-        width: "100%",
-        height: "100%",
-        display: "flex",
-        background: "#f2eee5",
-        padding: 56,
-      }}
-    >
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          borderRadius: 28,
-          background: t.bg,
-          color: t.fg,
-          overflow: "hidden",
-        }}
-      >
-        <div
-          style={{
-            flex: 71,
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-            padding: 52,
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              fontSize: 22,
-              letterSpacing: 4,
-              textTransform: "uppercase",
-              opacity: 0.7,
-            }}
-          >
-            {live ? categoryLabel(found.post.category) : "Unlock it"}
-          </div>
-          <div
-            style={{
-              display: "flex",
-              fontSize: title.length > 48 ? 58 : 72,
-              lineHeight: 1.02,
-              letterSpacing: -2,
-              fontWeight: 600,
-            }}
-          >
-            {title}
-          </div>
-          <div style={{ display: "flex", fontSize: 26, opacity: 0.75 }}>
-            {live ? `@${found.profile.handle}` : "unlockzo.in"}
-          </div>
-        </div>
-        <div
-          style={{
-            width: 4,
-            display: "flex",
-            borderLeft: `4px dashed ${t.fg}`,
-            opacity: 0.35,
-          }}
-        />
-        <div
-          style={{
-            flex: 29,
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-            padding: 44,
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              fontSize: 22,
-              letterSpacing: 4,
-              textTransform: "uppercase",
-              opacity: 0.7,
-            }}
-          >
-            Unlock
-          </div>
-          <div
-            style={{
-              display: "flex",
-              fontSize: 84,
-              letterSpacing: -3,
-              fontWeight: 600,
-            }}
-          >
-            {live ? priceLabel(found.post.pricePaise) : "₹"}
-          </div>
-          <div style={{ display: "flex", fontSize: 22, opacity: 0.7 }}>
-            unlockzo.in
-          </div>
-        </div>
-      </div>
-    </div>,
-    size,
-  );
+  try {
+    await ensureConnected();
+    const found = await getPostByHandle(
+      decodeURIComponent(handle).replace(/^@/, "").toLowerCase(),
+      slug,
+    );
+    if (found && found.post.status === "live") {
+      const { post, profile } = found;
+      return await dropOg({
+        title: post.title,
+        category: categoryLabel(post.category),
+        price: post.pricePaise > 0 ? priceLabel(post.pricePaise) : "Free",
+        free: post.pricePaise === 0,
+        tone: post.tone,
+        creatorName: profile.name,
+        creatorHandle: profile.handle,
+        creatorImage: profile.image,
+      });
+    }
+  } catch (error) {
+    // A preview must never fail — fall back to the brand card.
+    console.error("drop og image", error);
+  }
+  return ogCard({
+    eyebrow: "Unlockzo",
+    title: "Sell what you know",
+    accent: "with one link.",
+  });
 }
