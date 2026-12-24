@@ -21,6 +21,8 @@ import { formatLabel, priceLabel, serial } from "@/lib/format";
 import { Pagination, pageHref } from "@/components/pagination";
 import { PAGE_SIZE } from "@/lib/constants";
 import { entitlement } from "@/lib/billing";
+import { JsonLd } from "@/components/seo/json-ld";
+import { absoluteUrl, breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 
 const clean = (raw: string) =>
   decodeURIComponent(raw).replace(/^@/, "").toLowerCase();
@@ -30,14 +32,17 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const { handle } = await props.params;
   const profile = await getProfileByHandle(clean(handle));
-  if (!profile) return { title: "Not found" };
-  return {
-    title: `${profile.name} (@${profile.handle})`,
-    description:
+  if (!profile) return { title: "Not found", robots: { index: false } };
+  return pageMetadata({
+    title: `${profile.name} (@${profile.handle}) — notes, prompts & resources`,
+    description: (
       profile.headline ||
       profile.bio ||
-      `Everything ${profile.name} sells on Unlockzo.`,
-  };
+      `Everything ${profile.name} sells on Unlockzo.`
+    ).slice(0, 160),
+    path: `/${profile.handle}`,
+    type: "profile",
+  });
 }
 
 export default function CreatorPage(props: PageProps<"/[handle]">) {
@@ -65,6 +70,27 @@ async function CreatorPageContent(props: PageProps<"/[handle]">) {
   return (
     <>
       <PublicHeader />
+      <JsonLd
+        data={[
+          {
+            "@type": "ProfilePage",
+            url: absoluteUrl(`/${profile.handle}`),
+            mainEntity: {
+              "@type": "Person",
+              name: profile.name,
+              alternateName: `@${profile.handle}`,
+              description: profile.headline || profile.bio || undefined,
+              image: profile.image ?? undefined,
+              url: absoluteUrl(`/${profile.handle}`),
+              sameAs: Object.values(profile.links).filter(Boolean),
+            },
+          },
+          breadcrumbJsonLd([
+            { name: "Unlockzo", path: "/" },
+            { name: profile.name, path: `/${profile.handle}` },
+          ]),
+        ]}
+      />
       <main className="mx-auto grid max-w-[1240px] gap-16 px-6 pt-10 lg:grid-cols-[380px_1fr] lg:gap-24">
         <div className="lg:sticky lg:top-10 lg:self-start">
           <Reveal y={40} className="mx-auto max-w-[340px] lg:max-w-none">

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Arrow, btn } from "@/components/ui/button";
 import { Magnetic, Reveal } from "@/components/ui/motion";
 
-const FAQ = [
+export const FAQ = [
   {
     q: "Do buyers need an account?",
     a: "No. They type their email, pay with UPI or card, and get a private link to what they bought on the spot — and in their inbox. If they ever sign in with Google using the same email, everything shows up in one library.",

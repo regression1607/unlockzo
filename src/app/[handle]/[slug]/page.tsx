@@ -24,6 +24,8 @@ import { collections } from "@/lib/mongo";
 import { getSession } from "@/lib/session";
 import { canUnlock, entitlement } from "@/lib/billing";
 import { getConnection } from "@/lib/gateway";
+import { JsonLd } from "@/components/seo/json-ld";
+import { absoluteUrl, breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 
 const clean = (raw: string) =>
   decodeURIComponent(raw).replace(/^@/, "").toLowerCase();
@@ -33,16 +35,17 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const { handle, slug } = await props.params;
   const found = await getPostByHandle(clean(handle), slug);
-  if (!found || found.post.status !== "live") return { title: "Not found" };
+  if (!found || found.post.status !== "live")
+    return { title: "Not found", robots: { index: false } };
   const { post, profile } = found;
   const description =
     post.description.slice(0, 160) ||
     `${categoryLabel(post.category)} by ${profile.name} · ${priceLabel(post.pricePaise)}`;
-  return {
+  return pageMetadata({
     title: `${post.title} — ${profile.name}`,
     description,
-    openGraph: { title: post.title, description, type: "website" },
-  };
+    path: `/${profile.handle}/${post.slug}`,
+  });
 }
 
 export default function PostPage(props: PageProps<"/[handle]/[slug]">) {
@@ -99,6 +102,36 @@ async function PostPageContent(props: PageProps<"/[handle]/[slug]">) {
   return (
     <>
       <PublicHeader />
+      {post.status === "live" && (
+        <JsonLd
+          data={[
+            {
+              "@type": "Product",
+              name: post.title,
+              description: post.description || undefined,
+              category: categoryLabel(post.category),
+              url: absoluteUrl(path),
+              image: absoluteUrl(`${path}/opengraph-image`),
+              brand: { "@type": "Brand", name: profile.name },
+              offers: {
+                "@type": "Offer",
+                price: (post.pricePaise / 100).toFixed(2),
+                priceCurrency: "INR",
+                availability: allowed
+                  ? "https://schema.org/InStock"
+                  : "https://schema.org/OutOfStock",
+                url: absoluteUrl(path),
+                seller: { "@type": "Person", name: profile.name },
+              },
+            },
+            breadcrumbJsonLd([
+              { name: "Unlockzo", path: "/" },
+              { name: profile.name, path: `/${profile.handle}` },
+              { name: post.title, path },
+            ]),
+          ]}
+        />
+      )}
       <main>
         <section className="relative overflow-hidden">
           <div

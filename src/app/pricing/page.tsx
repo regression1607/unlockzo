@@ -5,12 +5,20 @@ import { PlansGrid } from "@/components/plans-grid";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { Reveal, Words } from "@/components/ui/motion";
+import { JsonLd } from "@/components/seo/json-ld";
+import {
+  breadcrumbJsonLd,
+  faqJsonLd,
+  pageMetadata,
+  softwareJsonLd,
+} from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Pricing",
+export const metadata: Metadata = pageMetadata({
+  title: "Pricing — 0% Commission, Plans From ₹59/month",
   description:
-    "0% commission on every sale. Plans from ₹59/month — buyers pay you directly through your own Razorpay.",
-};
+    "Unlockzo pricing: start free, then ₹59, ₹199 or ₹599 a month. 0% commission on every sale — buyers pay by UPI straight into your own Razorpay account.",
+  path: "/pricing",
+});
 
 const QA = [
   [
@@ -35,6 +43,16 @@ export default function PricingPage() {
   return (
     <>
       <SiteHeader />
+      <JsonLd
+        data={[
+          softwareJsonLd(),
+          faqJsonLd(QA.map(([q, a]) => ({ q: q!, a: a! }))),
+          breadcrumbJsonLd([
+            { name: "Home", path: "/" },
+            { name: "Pricing", path: "/pricing" },
+          ]),
+        ]}
+      />
       <main className="pt-32 sm:pt-40">
         <section className="mx-auto max-w-[1440px] px-6">
           <Reveal className="label text-mute">Pricing</Reveal>

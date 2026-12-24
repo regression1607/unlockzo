@@ -9,6 +9,25 @@ const COLUMNS = [
       { href: "/#how", label: "How it works" },
       { href: "/pricing", label: "Pricing" },
       { href: "/login?next=/dashboard/new", label: "Start selling" },
+      { href: "/blog", label: "Blog" },
+      { href: "/alternatives", label: "Compare platforms" },
+    ],
+  },
+  {
+    title: "Guides",
+    links: [
+      {
+        href: "/blog/how-to-make-money-as-an-influencer-in-india",
+        label: "Earn as an influencer",
+      },
+      {
+        href: "/blog/sell-digital-products-online-india",
+        label: "Sell digital products",
+      },
+      { href: "/blog/sell-notes-online-india", label: "Sell notes online" },
+      { href: "/blog/sell-chatgpt-prompts", label: "Sell AI prompts" },
+      { href: "/alternatives/gumroad", label: "Gumroad alternative" },
+      { href: "/alternatives/topmate", label: "Topmate alternative" },
     ],
   },
   {
@@ -25,7 +44,7 @@ const COLUMNS = [
 export function SiteFooter() {
   return (
     <footer className="relative overflow-hidden bg-ink text-paper">
-      <div className="mx-auto grid max-w-[1240px] gap-12 px-6 pt-20 pb-10 md:grid-cols-[1.4fr_1fr_1fr]">
+      <div className="mx-auto grid max-w-[1240px] gap-12 px-6 pt-20 pb-10 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <Mark className="h-9 text-paper" />
           <p className="mt-6 max-w-[34ch] text-[15px] leading-relaxed text-paper/60">

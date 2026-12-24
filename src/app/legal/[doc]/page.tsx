@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { ContactForm } from "@/components/contact-form";
 import { PublicFooter, PublicHeader } from "@/components/site/public-header";
 import { SUPPORT_EMAIL as CONTACT } from "@/lib/contact";
+import { pageMetadata } from "@/lib/seo";
 const UPDATED = "21 December 2026";
 
 const DOCS: Record<string, { title: string; sections: [string, string][] }> = {
@@ -109,7 +110,15 @@ export async function generateMetadata(
   props: PageProps<"/legal/[doc]">,
 ): Promise<Metadata> {
   const { doc } = await props.params;
-  return { title: DOCS[doc]?.title ?? "Not found" };
+  const page = DOCS[doc];
+  if (!page) return { title: "Not found" };
+  return pageMetadata({
+    title: page.title,
+    description: `${page.title} for Unlockzo — ${page.sections
+      .map(([h]) => h.toLowerCase())
+      .join(", ")}.`.slice(0, 160),
+    path: `/legal/${doc}`,
+  });
 }
 
 export default function LegalPage(props: PageProps<"/legal/[doc]">) {

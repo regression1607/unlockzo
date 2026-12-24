@@ -10,7 +10,7 @@ const LINKS = [
   { href: "/#how", label: "How it works" },
   { href: "/#where", label: "Where it lives" },
   { href: "/pricing", label: "Pricing" },
-  { href: "/#faq", label: "FAQ" },
+  { href: "/blog", label: "Blog" },
 ];
 
 export function NavBar({ signedIn }: { signedIn: boolean | null }) {

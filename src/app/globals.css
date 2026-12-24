@@ -139,3 +139,15 @@ html.lenis body {
     transition-duration: 0.01ms !important;
   }
 }
+
+@utility prose-link {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--color-ember) 55%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.3s;
+  &:hover {
+    text-decoration-color: var(--color-ember);
+  }
+}

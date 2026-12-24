@@ -6,6 +6,12 @@ import {
 } from "next/font/google";
 import { Providers } from "@/components/providers";
 import "./globals.css";
+import {
+  SITE_DESCRIPTION,
+  SITE_KEYWORDS,
+  SITE_NAME,
+  SITE_URL,
+} from "@/lib/seo";
 
 const serif = Instrument_Serif({
   subsets: ["latin"],
@@ -23,18 +29,49 @@ const mono = JetBrains_Mono({
   variable: "--font-jetbrains",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Unlockzo — put a price on what you already make",
+    default: "Unlockzo — Sell Notes, Prompts & Digital Products in India",
     template: "%s · Unlockzo",
   },
-  description:
-    "Sell your prompts, DSA sheets, code and notes with one link. Drop it under your video — buyers pay with UPI, no sign-up, and it unlocks instantly.",
-  openGraph: { siteName: "Unlockzo", type: "website", locale: "en_IN" },
-  twitter: { card: "summary_large_image" },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: SITE_KEYWORDS,
+  category: "business",
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  formatDetection: { telephone: false, email: false, address: false },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  openGraph: {
+    siteName: SITE_NAME,
+    type: "website",
+    locale: "en_IN",
+    title: "Unlockzo — sell what you know with one link",
+    description: SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Unlockzo — sell what you know with one link",
+    description: SITE_DESCRIPTION,
+  },
+  // Set these in Vercel after verifying the domain in Search Console / Bing Webmaster Tools.
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION,
+    other: process.env.BING_SITE_VERIFICATION
+      ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION }
+      : undefined,
+  },
 };
 
 export const viewport: Viewport = { themeColor: "#f2eee5" };
@@ -44,7 +81,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html
-      lang="en"
+      lang="en-IN"
       className={`${serif.variable} ${sans.variable} ${mono.variable}`}
     >
       <body className="min-h-dvh">
