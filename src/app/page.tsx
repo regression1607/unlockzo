@@ -22,6 +22,9 @@ export const metadata: Metadata = pageMetadata({
   description: SITE_DESCRIPTION,
   path: "/",
   absoluteTitle: true,
+  socialTitle: "You make the content. Why aren't you earning from it?",
+  socialDescription:
+    "Turn your notes, prompts, DSA sheets and code into income with one link. Free to start, 0% commission — fans pay by UPI straight to you.",
 });
 
 export default function Home() {

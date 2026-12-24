@@ -22,7 +22,7 @@ export default async function Image({
     subtitle: c
       ? `${c.name}: ${c.summary} Unlockzo: 0% commission, UPI.`
       : undefined,
-    chips: ["0% commission", "UPI payouts"],
+    chips: ["Free to start", "0% commission", "UPI"],
     footer: `unlockzo.in/alternatives/${c?.slug ?? ""}`,
   });
 }

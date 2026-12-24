@@ -18,7 +18,7 @@ export default async function Image({
   return ogCard({
     eyebrow: post?.category ?? "Blog",
     title: post?.title ?? "The Unlockzo blog",
-    chips: [`${post?.readingMinutes ?? 5} min read`, "Free guide"],
+    chips: ["Free guide", `${post?.readingMinutes ?? 5} min read`],
     footer: "unlockzo.in/blog",
   });
 }

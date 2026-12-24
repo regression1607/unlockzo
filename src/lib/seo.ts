@@ -127,6 +127,8 @@ export function pageMetadata({
   absoluteTitle = false,
   image = "/opengraph-image",
   imageAlt,
+  socialTitle,
+  socialDescription,
 }: {
   title: string;
   description: string;
@@ -140,7 +142,12 @@ export function pageMetadata({
    */
   image?: string;
   imageAlt?: string;
+  /** Hookier copy for WhatsApp/X/LinkedIn cards; the search title stays keyword-led. */
+  socialTitle?: string;
+  socialDescription?: string;
 }) {
+  const shareTitle = socialTitle ?? title;
+  const shareDescription = socialDescription ?? description;
   const images = [
     {
       url: image,
@@ -160,14 +167,14 @@ export function pageMetadata({
       locale: "en_IN",
       type,
       url: path,
-      title,
-      description,
+      title: shareTitle,
+      description: shareDescription,
       images,
     },
     twitter: {
       card: "summary_large_image" as const,
-      title,
-      description,
+      title: shareTitle,
+      description: shareDescription,
       images,
     },
   };
