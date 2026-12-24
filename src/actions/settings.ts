@@ -70,27 +70,42 @@ export async function connectRazorpay(
     parsed.data.keyId,
     parsed.data.keySecret,
   );
-  refresh();
-  return { ok: true };
+  // No refresh() here: the page would swap to the connected view and unmount the result
+  // popup. The client refreshes once the creator dismisses it.
+  return {
+    ok: true,
+    message: parsed.data.keyId.startsWith("rzp_live_")
+      ? "Live mode — buyers pay straight into your Razorpay account."
+      : "Test mode — no real money moves. Switch to rzp_live_ keys to sell.",
+  };
 }
 
-export async function disconnectRazorpay() {
+export async function disconnectRazorpay(): Promise<boolean> {
   const session = await getSession();
-  if (!session) return;
+  if (!session) return false;
   const { connections } = await collections();
   await connections.deleteOne({
     userId: session.user.id,
     provider: "razorpay",
   });
   refresh();
+  return true;
 }
 
 /** Re-tests the saved keys (e.g. after the creator rotated them in Razorpay). */
-export async function testRazorpay() {
+export type TestResult = { ok: boolean; title: string; message: string };
+
+export async function testRazorpay(): Promise<TestResult> {
   const session = await getSession();
-  if (!session) return;
+  if (!session)
+    return { ok: false, title: "Signed out", message: "Sign in again." };
   const conn = await getConnection(session.user.id);
-  if (!conn) return;
+  if (!conn)
+    return {
+      ok: false,
+      title: "Nothing to test",
+      message: "Connect your Razorpay keys first.",
+    };
   const { creatorRazorpay } = await import("@/lib/gateway");
   const { connections } = await collections();
   try {
@@ -99,19 +114,28 @@ export async function testRazorpay() {
       { _id: conn._id },
       { $set: { status: "active", lastError: null, updatedAt: new Date() } },
     );
+    refresh();
+    return {
+      ok: true,
+      title: "Connection works",
+      message:
+        conn.mode === "live"
+          ? `Razorpay accepted your live key ${conn.keyId}. Buyers now pay straight into your Razorpay account and settlements reach your bank as usual.`
+          : `Razorpay accepted your test key ${conn.keyId}. Test mode moves no real money — replace it with your rzp_live_ keys when you're ready to sell.`,
+    };
   } catch (error) {
+    const message = gatewayMessage(error);
     await connections.updateOne(
       { _id: conn._id },
-      {
-        $set: {
-          status: "error",
-          lastError: gatewayMessage(error),
-          updatedAt: new Date(),
-        },
-      },
+      { $set: { status: "error", lastError: message, updatedAt: new Date() } },
     );
+    refresh();
+    return {
+      ok: false,
+      title: "Razorpay rejected the keys",
+      message: `${message} Paid drops can't be bought until this works — paste fresh keys under “Replace keys”.`,
+    };
   }
-  refresh();
 }
 
 export async function cancelPlan(): Promise<{ message?: string }> {
